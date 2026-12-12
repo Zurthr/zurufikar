@@ -24,15 +24,19 @@ const lMidDeg = computed(() => -deg.value * (lBig.teeth / lMid.teeth) * (big.tee
 const lBigDeg = computed(() => deg.value * (big.teeth / lBig.teeth))
 const lSmallDeg = computed(() => lBigDeg.value * (lBig.teeth / lSmall.teeth))
 
-// circuit: traces on a 40 x 60 cell grid, each a list of corners
-const TRACES: [number, number][][] = [
-  [[39, 4], [28, 4], [28, 14], [14, 14], [14, 24], [2, 24]],
-  [[39, 10], [34, 10], [34, 20], [22, 20], [22, 34], [8, 34]],
-  [[39, 18], [30, 18], [30, 42], [16, 42], [16, 52], [4, 52]],
-  [[39, 28], [25, 28], [25, 47], [35, 47], [35, 58]],
+// circuit: a T on a 40 x 140 cell grid. One trunk climbs from the bottom of the
+// screen along the content edge, then branches at the top: three long branches
+// left, two short ones right. Every route starts at the bottom, so data flows up.
+const TRUNK_X = 33
+const ROUTES: [number, number][][] = [
+  [[TRUNK_X, 139], [TRUNK_X, 8], [20, 8], [20, 2], [6, 2]],
+  [[TRUNK_X, 139], [TRUNK_X, 18], [14, 18], [14, 28], [3, 28]],
+  [[TRUNK_X, 139], [TRUNK_X, 36], [24, 36], [24, 46], [10, 46]],
+  [[TRUNK_X, 139], [TRUNK_X, 3], [38, 3]],
+  [[TRUNK_X, 139], [TRUNK_X, 26], [38, 26]],
 ]
-/** Every cell along a trace, corner to corner. */
-const cells = TRACES.map((pts) => {
+/** Every cell along a route, corner to corner. */
+const cells = ROUTES.map((pts) => {
   const out: [number, number][] = []
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i]!
@@ -41,23 +45,25 @@ const cells = TRACES.map((pts) => {
   }
   return out
 })
-const tracePath = cells.flat().map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')
-const corners = TRACES.flatMap((pts) => pts.slice(1, -1))
-const ends = TRACES.map((pts) => pts[pts.length - 1]!)
+// routes share the trunk: draw each cell once
+const traceCells = [...new Set(cells.flat().map(([x, y]) => `${x},${y}`))].map((k) => k.split(',').map(Number) as [number, number])
+const tracePath = traceCells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')
+const corners = [...new Set(ROUTES.flatMap((pts) => pts.slice(1, -1)).map((p) => p.join(',')))].map((k) => k.split(',').map(Number) as [number, number])
+const ends = ROUTES.map((pts) => pts[pts.length - 1]!)
 
 let reduced = false
 onMounted(() => { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches })
 const TAIL = 3
-// one packet per trace; it advances a cell every 10px scrolled, then pauses a beat before the next
+// one packet per route; it climbs a cell every 4px scrolled, then pauses a beat before the next
 const packets = computed(() => cells.map((c, t) => {
-  const step = reduced ? -99 : Math.floor(y.value / 10) + t * 17
-  const head = step % (c.length + 14)
+  const step = reduced ? -99 : Math.floor(y.value / 4) + t * 37
+  const head = step % (c.length + 20)
   const lit: { x: number; y: number; o: number }[] = []
   for (let k = 0; k < TAIL; k++) {
     const p = c[head - k]
     if (p) lit.push({ x: p[0], y: p[1], o: 1 - k * 0.3 })
   }
-  return { lit, arrived: head >= c.length - 1 && head < c.length + 6 }
+  return { lit, arrived: head >= c.length - 1 && head < c.length + 8 }
 }))
 </script>
 
@@ -72,7 +78,7 @@ const packets = computed(() => cells.map((c, t) => {
       </svg>
 
       <div class="left">
-        <svg class="circuit" viewBox="0 0 40 60" shape-rendering="crispEdges">
+        <svg class="circuit" viewBox="0 0 40 140" shape-rendering="crispEdges">
           <path :d="tracePath" class="trace" />
           <rect v-for="([x, y], k) in corners" :key="'c' + k" :x="x" :y="y" width="1" height="1" class="corner" />
           <g v-for="([x, y], k) in ends" :key="'n' + k">
@@ -108,18 +114,20 @@ const packets = computed(() => cells.map((c, t) => {
 .g-big { --c: 8px; width: calc(52 * var(--c)); right: calc(-26 * var(--c)); bottom: calc(-6 * var(--c)); }
 .g-mid { --c: 8px; width: calc(34 * var(--c)); right: calc(-26 * var(--c) + 26 * var(--c) + 24 * var(--c) - 17 * var(--c)); bottom: calc(-6 * var(--c) + 26 * var(--c) + 32 * var(--c) - 17 * var(--c)); opacity: 0.85; }
 
-/* left side: only the gutter beside the content, so nothing sits behind the sidebar text */
-.left { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: calc((100vw - var(--w-zone)) / 2); overflow: clip; }
+/* left side: no clip of its own, so like the right gears it runs on behind the page */
+.left { display: none; position: absolute; inset: 0; }
 @media (min-width: 96rem) { .left { display: block; } }
 /* 6px cells. big's centre on the left edge 12 cells up; mid is (16, 26.5) away = 31 = 19 + 12 pitch;
-   small is (12, 16) from mid = 20 = 12 + 8 pitch */
+   small is (12, 16) from mid = 20 = 12 + 8 pitch. Cell size is set per gutter width below */
+/* 6px cells: the chain reaches 37 cells (222px) from the left edge */
 .left .g { --c: 6px; }
 .l-big { width: calc(40 * var(--c)); left: calc(-20 * var(--c)); bottom: calc(-8 * var(--c)); }
 .l-mid { width: calc(26 * var(--c)); left: calc(3 * var(--c)); bottom: calc(25.5 * var(--c)); opacity: 0.85; }
 .l-small { width: calc(18 * var(--c)); left: calc(19 * var(--c)); bottom: calc(45.5 * var(--c)); opacity: 0.7; }
 .l-small path { fill: var(--c-muted); opacity: 0.45; }
 
-.circuit { position: absolute; right: var(--s-3); top: calc(var(--nav-h) + var(--s-5)); width: calc(40 * 6px); }
+/* top-anchored; the trunk runs on past the bottom of short screens, so packets rise in from the edge */
+.circuit { position: absolute; left: calc(37 * 6px + 24px - 33 * 6px); top: calc(var(--nav-h) + var(--s-5)); width: calc(40 * 6px); } /* trunk (column 33) runs 24px right of the gear chain */
 .trace { fill: var(--c-line); }
 .corner { fill: var(--c-muted); opacity: 0.5; }
 .node { fill: var(--c-line); transition: fill var(--d-fast) steps(1); }
