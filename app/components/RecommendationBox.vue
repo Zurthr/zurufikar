@@ -81,16 +81,15 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
 <template>
   <aside v-if="cur" ref="box" class="rec" aria-label="Recommendations" @mouseenter="paused = true" @mouseleave="paused = false">
-    <p class="rec-head display">Hear that..?</p>
+    <div class="rec-ctl">
+      <button class="mail" type="button" aria-label="Next recommendation" @click="next">
+        <img src="/Assets/Chat/Mail.svg" alt="" width="16" height="16">
+      </button>
+    </div>
 
-    <!-- Zur (and the skip button) beside the bubble he reads out; each new quote pops in -->
+    <!-- Zur beside the bubble he reads out; each new quote pops in -->
     <div class="stage">
-      <div class="zur-col">
-        <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
-        <button class="mail" type="button" aria-label="Next recommendation" @click="next">
-          <img src="/Assets/Chat/Mail.svg" alt="" width="16" height="16">
-        </button>
-      </div>
+      <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
       <blockquote :key="i" class="bubble" aria-live="polite">
         <span v-if="mood === 'alert'" class="wait">Reading the next chat<i /><i /><i /></span>
         <template v-else>
@@ -100,13 +99,16 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
       </blockquote>
     </div>
 
-    <!-- divider doubles as progress: a segment per recommendation, the current one fills as he reads -->
-    <div class="progress" aria-hidden="true">
-      <span v-for="(_, k) in items" :key="k" class="seg">
-        <span class="fill" :style="{ transform: `scaleX(${k < pos ? 1 : k === pos ? read : 0})` }" />
-      </span>
+    <!-- title, with progress at the row's edge: a small square card per recommendation, the current one fills as he reads -->
+    <div class="rec-bar">
+      <p class="rec-head display">Hear that..?</p>
+      <div class="progress" aria-hidden="true">
+        <span v-for="(_, k) in items" :key="k" class="seg" :class="{ 'is-now': k === pos }">
+          <span class="fill" :style="{ transform: `scaleY(${k < pos ? 1 : k === pos ? read : 0})` }" />
+        </span>
+      </div>
+      <span class="visually-hidden">Recommendation {{ pos + 1 }} of {{ items.length }}</span>
     </div>
-    <span class="visually-hidden">Recommendation {{ pos + 1 }} of {{ items.length }}</span>
 
     <div class="rec-who" :class="{ 'is-out': mood === 'alert' }">
       <span class="avatars" aria-hidden="true">
@@ -137,19 +139,22 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 .who-name { font-weight: 600; }
 .who-role { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.rec-ctl { display: flex; }
 .stage { display: flex; align-items: flex-start; gap: var(--s-3); }
-.zur-col { display: flex; flex: none; flex-direction: column; align-items: flex-start; gap: var(--s-2); width: var(--zur-w); }
-.zur { width: 100%; }
+.zur { flex: none; width: var(--zur-w); }
 
-.progress { display: flex; gap: 3px; margin-top: var(--s-1); }
-.seg { position: relative; flex: 1; height: 2px; background: var(--c-line); overflow: hidden; }
-.fill { position: absolute; inset: 0; background: var(--c-accent); transform-origin: left; transition: transform 0.12s linear; }
+.rec-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-bottom: var(--s-2); border-bottom: var(--b-line); }
+.progress { display: flex; gap: var(--s-1); }
+/* square cards like the rest of the page: 1px border, fills bottom-up as he reads */
+.seg { position: relative; width: 10px; height: 10px; border: var(--b-line); background: var(--c-bg); overflow: hidden; }
+.seg.is-now { border-color: var(--c-accent); }
+.fill { position: absolute; inset: 1px; background: var(--c-accent); transform-origin: bottom; transition: transform 0.12s linear; }
 
 .bubble {
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 5.5rem;
+  min-height: 9rem; /* fits the longest quote, so the box never grows while he types and Zur stays put */
   padding: var(--s-2);
   background: var(--c-text);
   color: var(--c-bg);

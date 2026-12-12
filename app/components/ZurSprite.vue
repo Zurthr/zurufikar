@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
  * Zur as a pixel sprite: his head and a floating paw. The parent sets the mood and, while talking, the
- * mouth shape; the sprite adds its own blinks, ear twitches and a head bob.
+ * * mouth shape; the sprite adds its own blinks and ear twitches. The head never moves.
  *   idle  — eyes shut, tongue out (content)
  *   alert — eyes wide, "!" ticks (a new message is coming)
  *   talk  — eyes open, mouth follows `mouth`
@@ -49,7 +49,8 @@ const mouth = computed(() => {
 })
 // head rises a pixel whenever the mouth opens; alert pops it up too
 const armLift = computed(() => (props.mood === 'alert' ? -2 : props.mood === 'talk' && props.mouth !== 'closed' ? -1 : 0))
-const lift = computed(() => (props.mood === 'alert' || (props.mood === 'talk' && props.mouth === 'open') ? -1 : 0))
+// the head stays put; only the face and the floating paw animate
+const lift = 0
 </script>
 
 <template>
