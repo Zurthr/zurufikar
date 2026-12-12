@@ -119,15 +119,15 @@ const packets = computed(() => cells.map((c, t) => {
 @media (min-width: 96rem) { .left { display: block; } }
 /* 6px cells. big's centre on the left edge 12 cells up; mid is (16, 26.5) away = 31 = 19 + 12 pitch;
    small is (12, 16) from mid = 20 = 12 + 8 pitch. Cell size is set per gutter width below */
-/* 6px cells: the chain reaches 37 cells (222px) from the left edge */
-.left .g { --c: 6px; }
+/* cells shrink with the gutter so the chain (37 cells) ends 24px short of the trunk */
+.left .g { --c: clamp(1px, calc(((100vw - var(--w-zone)) / 2 - 30px) / 37), 6px); }
 .l-big { width: calc(40 * var(--c)); left: calc(-20 * var(--c)); bottom: calc(-8 * var(--c)); }
 .l-mid { width: calc(26 * var(--c)); left: calc(3 * var(--c)); bottom: calc(25.5 * var(--c)); opacity: 0.85; }
 .l-small { width: calc(18 * var(--c)); left: calc(19 * var(--c)); bottom: calc(45.5 * var(--c)); opacity: 0.7; }
 .l-small path { fill: var(--c-muted); opacity: 0.45; }
 
 /* top-anchored; the trunk runs on past the bottom of short screens, so packets rise in from the edge */
-.circuit { position: absolute; left: calc(37 * 6px + 24px - 33 * 6px); top: calc(var(--nav-h) + var(--s-5)); width: calc(40 * 6px); } /* trunk (column 33) runs 24px right of the gear chain */
+.circuit { position: absolute; left: calc((100vw - var(--w-zone)) / 2 - 34 * 6px); top: calc(var(--nav-h) + var(--s-5)); width: calc(40 * 6px); } /* trunk (column 33) ends 24px left of the .zur { } index, which starts 24px into the zone */
 .trace { fill: var(--c-line); }
 .corner { fill: var(--c-muted); opacity: 0.5; }
 .node { fill: var(--c-line); transition: fill var(--d-fast) steps(1); }
