@@ -12,7 +12,7 @@ usePageMeta({ title: 'Experience', description: `Work history of ${data.value!.p
   <div class="wrap page">
     <header class="page-head">
       <p class="label accent">Changelog</p>
-      <h1>Experience</h1>
+      <h1 class="display">Experience</h1>
       <p class="lead">{{ data!.profile.bio }}</p>
     </header>
 
@@ -46,7 +46,7 @@ usePageMeta({ title: 'Experience', description: `Work history of ${data.value!.p
 <style scoped>
 .page { padding-bottom: var(--s-6); }
 .page-head { max-width: var(--w-prose); padding-block: var(--s-7) var(--s-6); }
-.page-head h1 { font-size: var(--t-3xl); line-height: var(--lh-tight); letter-spacing: -0.035em; }
+.page-head h1 { font-size: calc(var(--t-3xl) * 1.25); }
 .lead { margin-top: var(--s-3); color: var(--c-muted); font-size: var(--t-lg); line-height: var(--lh-snug); }
 .timeline { padding: 0 0 var(--s-6); list-style: none; }
 .skills { display: grid; gap: var(--s-4); margin: 0; }

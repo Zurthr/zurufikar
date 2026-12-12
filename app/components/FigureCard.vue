@@ -11,13 +11,13 @@ const fig = computed(() => `FIG. ${pad2(props.n)}`)
       <video v-if="isVideo(project.cover)" :src="project.cover!" muted loop playsinline autoplay preload="metadata" aria-hidden="true" />
       <img v-else-if="project.cover" :src="project.cover" alt="" loading="lazy">
       <div v-else class="fig-placeholder" aria-hidden="true">
-        <span class="pixel">{{ project.title.slice(0, 1) }}</span>
+        <span class="display">{{ project.title.slice(0, 1) }}</span>
       </div>
       <span class="fig-label label">{{ fig }}</span>
     </NuxtLink>
 
     <div class="fig-body">
-      <h3><NuxtLink :to="`/work/${project.slug}`">{{ project.title }}</NuxtLink></h3>
+      <h3 class="display"><NuxtLink :to="`/work/${project.slug}`">{{ project.title }}</NuxtLink></h3>
       <p class="fig-summary">{{ project.summary }}</p>
       <dl class="fig-facts">
         <template v-if="project.problem"><dt class="label">Problem</dt><dd>{{ project.problem }}</dd></template>
@@ -92,7 +92,7 @@ const fig = computed(() => `FIG. ${pad2(props.n)}`)
   gap: var(--s-3);
   padding: var(--s-5);
 }
-.fig-body h3 { font-size: var(--t-xl); }
+.fig-body h3 { font-size: var(--t-2xl); }
 .fig-body h3 a { text-decoration: none; }
 .fig-summary { color: var(--c-muted); font-size: var(--t-lg); line-height: var(--lh-snug); }
 .fig-facts {

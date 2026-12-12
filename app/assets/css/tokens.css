@@ -2,12 +2,6 @@
  * Design tokens. Components read these variables only: no raw colours,
  * sizes or durations in component styles.
  */
-@font-face {
-  font-family: 'Mineglyph';
-  src: url('/Fonts/mineglyph-faithful.otf') format('opentype');
-  font-display: swap;
-}
-
 :root {
   /* Colour */
   --c-bg: #1e252b;
@@ -30,7 +24,7 @@
   /* Type */
   --f-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --f-pixel: 'Mineglyph', var(--f-mono);
+  --f-display: 'Jersey 10', var(--f-mono); /* headings: tall blocky pixel face, matches the ZURU mark */
 
   --t-xs: 0.75rem;   /* 12 labels */
   --t-sm: 0.875rem;  /* 14 meta */

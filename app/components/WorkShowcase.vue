@@ -77,7 +77,7 @@ const current = computed(() => props.projects[active.value]!)
           <li v-for="(p, i) in projects" :key="p.id" class="step" :class="{ 'is-active': i === active }">
             <button class="step-btn" :aria-current="i === active ? 'step' : undefined" @click="go(i)">
               <span class="step-num label">{{ pad2(i + 1) }}</span>
-              <span class="step-title">{{ p.title }}</span>
+              <span class="step-title display">{{ p.title }}</span>
             </button>
             <p class="step-sum">{{ p.summary }}</p>
             <span class="step-bar" aria-hidden="true">
@@ -97,7 +97,7 @@ const current = computed(() => props.projects[active.value]!)
               <NuxtLink :to="`/work/${current.slug}`" class="stage-media" tabindex="-1" aria-hidden="true">
                 <video v-if="isVideo(current.cover)" :src="current.cover!" muted loop playsinline autoplay preload="metadata" />
                 <img v-else-if="current.cover" :src="current.cover" alt="">
-                <div v-else class="stage-ph"><span class="pixel">{{ current.title.slice(0, 1) }}</span></div>
+                <div v-else class="stage-ph"><span class="display">{{ current.title.slice(0, 1) }}</span></div>
                 <span class="stage-fig label">FIG. {{ pad2(active + 1) }}</span>
               </NuxtLink>
               <dl class="stage-facts">
@@ -142,7 +142,7 @@ const current = computed(() => props.projects[active.value]!)
 .steps { padding: 0; margin: 0; list-style: none; }
 .step { border-bottom: var(--b-line); padding: var(--s-4); }
 .step-btn { display: none; align-items: baseline; gap: var(--s-3); padding: 0; border: 0; background: none; text-align: left; }
-.step-title { font-size: var(--t-lg); font-weight: 600; }
+.step-title { font-size: var(--t-xl); }
 .step-sum, .step-bar { display: none; }
 .step-full { margin: 0; }
 .stage { display: none; }
@@ -177,7 +177,7 @@ const current = computed(() => props.projects[active.value]!)
   .step-btn { display: flex; cursor: pointer; color: inherit; }
   .step-btn:hover .step-title { color: var(--c-accent); }
   .step.is-active .step-num { color: var(--c-accent); }
-  .step-title { font-size: var(--t-xl); transition: color var(--d-fast) var(--ease); }
+  .step-title { font-size: var(--t-2xl); transition: color var(--d-fast) var(--ease); }
   .step-sum {
     display: block;
     max-height: 0;

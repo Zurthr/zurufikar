@@ -5,7 +5,7 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
 
 <template>
   <nav class="zone-nav" aria-label="On this page">
-    <p class="brace pixel">.zur {</p>
+    <p class="brace">.zur {</p>
     <ul>
       <li v-for="s in sections" :key="s.id">
         <a :href="`#${s.id}`" :class="{ 'is-active': s.id === active }" :aria-current="s.id === active ? 'location' : undefined">
@@ -14,7 +14,7 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
         </a>
       </li>
     </ul>
-    <p class="brace pixel">}</p>
+    <p class="brace">}</p>
   </nav>
 </template>
 
@@ -27,7 +27,7 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
   gap: var(--s-2);
   padding-top: var(--s-4);
 }
-.brace { font-size: var(--t-lg); color: var(--c-muted); }
+.brace { font-family: var(--f-mono); font-size: var(--t-md); color: var(--c-muted); }
 ul { display: flex; flex-direction: column; gap: var(--s-1); padding: 0 0 0 var(--s-3); margin: 0; list-style: none; border-left: var(--b-dash); }
 a {
   display: flex;

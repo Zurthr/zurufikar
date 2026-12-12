@@ -30,9 +30,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <g stroke="#56646f" stroke-width="1" stroke-linejoin="round">${cubes.map(cube).join('')}</g>
   <rect x="72" y="92" width="12" height="12" fill="#ff6a2b"/>
   <text x="98" y="104" font-family="Consolas, monospace" font-size="18" letter-spacing="2" fill="#9aa7b2">AI OPS AND DATA ENGINEER · JAKARTA</text>
-  <text x="70" y="220" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" fill="#e8ecef" letter-spacing="-2">I design</text>
-  <text x="70" y="302" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" fill="#e8ecef" letter-spacing="-2">and build</text>
-  <text x="70" y="384" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" letter-spacing="-2"><tspan fill="#ff6a2b">AI</tspan><tspan fill="#e8ecef"> products.</tspan></text>
+  <text x="70" y="190" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="52" fill="#9aa7b2" letter-spacing="-1.5">Looking to</text>
+  <text x="68" y="272" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="80" fill="#ff6a2b" letter-spacing="-2">optimize</text>
+  <text x="68" y="354" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="80" fill="#e8ecef" letter-spacing="-2">complex solutions</text>
+  <text x="70" y="420" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="52" letter-spacing="-1.5"><tspan fill="#9aa7b2">with </tspan><tspan fill="#e8ecef">simple work.</tspan></text>
   <g transform="translate(72 498) scale(${WM})" shape-rendering="crispEdges">
     <path d="${cellsPath(wm.word)}" fill="#e8ecef"/><path d="${cellsPath(wm.star)}" fill="#ff6a2b"/>
   </g>

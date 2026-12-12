@@ -7,8 +7,6 @@ const more = computed(() => data.value!.projects.filter((p) => !featured.value.i
 const recent = computed(() => data.value!.experiences.slice(0, 4))
 const toolkit = computed(() => data.value!.skills.filter((s) => s.group !== 'Focus'))
 
-// Headline with one accent word: "I design and build *AI* products."
-const headline = computed(() => profile.value.headline.split(/\*(.+?)\*/))
 
 const logos = [
   'BI', 'IISMA', 'IISMASG', 'DASPRO', 'AIESECNTU', 'SES', 'Archipel', 'AIESECBdg', 'Cybersec', 'EDM',
@@ -23,7 +21,7 @@ const sections: ZoneSection[] = [
 ]
 const barCmp = ref<{ $el: HTMLElement } | null>(null)
 const bar = computed(() => barCmp.value?.$el ?? null)
-const { active, current, bgOpacity } = useZone(sections, bar)
+const { active, bgOpacity } = useZone(sections, bar)
 
 usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. ${profile.value.minecraft_line}` })
 </script>
@@ -34,14 +32,12 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
-        <h1 id="hero-title" class="hero-title">
-          <template v-for="(part, i) in headline" :key="i"><span v-if="i % 2" class="accent">{{ part }}</span><template v-else>{{ part }}</template></template>
-        </h1>
-        <p class="hero-mc"><span class="pixel">Hey, I'm Zur!</span> {{ profile.minecraft_line }}</p>
+        <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
         <div class="hero-cta">
           <UiButton to="#work">See the work</UiButton>
           <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
         </div>
+        <p class="label hero-eyebrow"><span class="eb-mark" aria-hidden="true" />{{ profile.minecraft_line }}</p>
       </div>
       <div class="hero-art">
         <BlockWorld :projects="featured" />
@@ -71,7 +67,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
         </aside>
 
         <div class="zone-main">
-          <ZoneBar ref="barCmp" :section="current" />
+          <ZoneBar ref="barCmp" :sections="sections" :active="active" />
 
           <!-- 01 Featured work -->
           <section id="work" class="zone-sec" aria-labelledby="work-title">
@@ -135,7 +131,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
           <section id="contact" class="zone-sec contact" aria-labelledby="contact-title">
             <div class="contact-inner">
               <CornerMarks />
-              <h2 id="contact-title" class="contact-title">Are you ready to <span class="accent pixel">build</span> your idea?</h2>
+              <h2 id="contact-title" class="contact-title">Are you ready to <span class="accent display">build</span> your idea?</h2>
               <p class="contact-copy">I'm open to AI, data and product engineering work. Tell me what you're making.</p>
               <div class="hero-cta">
                 <UiButton v-if="profile.email" :href="`mailto:${profile.email}`">Email me</UiButton>
@@ -169,9 +165,8 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 .hero-kicker { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
 .dot { width: var(--s-2); height: var(--s-2); background: var(--c-accent); animation: blink 2.4s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.hero-title { font-size: var(--t-3xl); line-height: var(--lh-tight); letter-spacing: -0.035em; font-weight: 600; }
-.hero-mc { max-width: 34rem; margin-top: var(--s-4); font-size: var(--t-lg); color: var(--c-muted); line-height: var(--lh-snug); }
-.hero-mc .pixel { display: block; margin-bottom: var(--s-2); color: var(--c-text); font-size: var(--t-md); }
+.hero-eyebrow { display: flex; gap: var(--s-2); max-width: 30rem; margin-top: var(--s-6); padding-top: var(--s-3); border-top: var(--b-dash); text-transform: none; letter-spacing: 0.02em; line-height: var(--lh-snug); }
+.eb-mark { flex: none; width: var(--s-2); height: var(--s-2); margin-top: 0.35em; background: var(--c-accent); }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
 .hero-art { max-width: 36rem; width: 100%; margin-inline: auto; }
 
@@ -221,7 +216,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   text-align: center;
   color: var(--c-muted);
 }
-.bridge-big { font-size: var(--t-xl); font-weight: 600; color: var(--c-text); letter-spacing: -0.02em; }
+.bridge-big { font-family: var(--f-display); font-size: var(--t-2xl); font-weight: 400; line-height: 1; color: var(--c-text); }
 
 /* More builds */
 .builds { padding: 0; list-style: none; border-top: var(--b-line); }
@@ -260,7 +255,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 }
 @media (min-width: 52rem) { .contact-inner { padding: var(--s-8); } }
 .contact-title { max-width: 18ch; margin-top: var(--s-3); font-size: var(--t-2xl); line-height: var(--lh-tight); }
-.contact-title .pixel { font-weight: 400; }
+.contact-title .display { font-size: 1.35em; line-height: 0.8; }
 .contact-copy { max-width: 36rem; margin-top: var(--s-3); color: var(--c-muted); font-size: var(--t-lg); }
 .contact .hero-cta { margin-top: var(--s-5); }
 .contact-title { margin-top: 0; }

@@ -76,7 +76,7 @@ const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
     <!-- Sign in -->
     <form v-else-if="!session" class="gate" @submit.prevent="signIn">
       <p class="label accent">Admin</p>
-      <h1 class="pixel">Sign in</h1>
+      <h1 class="display">Sign in</h1>
       <FormField id="email" label="Email"><input id="email" v-model="email" type="email" autocomplete="username" required></FormField>
       <FormField id="password" label="Password"><input id="password" v-model="password" type="password" autocomplete="current-password" required></FormField>
       <p v-if="authError" class="error" role="alert">{{ authError }}</p>

@@ -7,7 +7,7 @@ defineProps<{ kicker: string; title: string; lead?: string; back: { to: string; 
     <header class="wrap article-head">
       <NuxtLink :to="back.to" class="label back">← {{ back.label }}</NuxtLink>
       <p class="label kicker">{{ kicker }}</p>
-      <h1>{{ title }}</h1>
+      <h1 class="display">{{ title }}</h1>
       <p v-if="lead" class="lead">{{ lead }}</p>
       <slot name="meta" />
     </header>
@@ -26,7 +26,7 @@ defineProps<{ kicker: string; title: string; lead?: string; back: { to: string; 
 .back { display: inline-block; margin-bottom: var(--s-5); text-decoration: none; }
 .back:hover { color: var(--c-accent); }
 .kicker { color: var(--c-accent); margin-bottom: var(--s-2); }
-.article-head h1 { font-size: var(--t-2xl); line-height: var(--lh-tight); }
+.article-head h1 { font-size: calc(var(--t-2xl) * 1.4); }
 .lead { margin-top: var(--s-3); font-size: var(--t-lg); color: var(--c-muted); line-height: var(--lh-snug); }
 .article-body { max-width: calc(var(--w-prose) + 2 * var(--gutter)); margin-inline: auto; padding-bottom: var(--s-8); }
 .article-foot { max-width: calc(var(--w-prose) + 2 * var(--gutter)); margin-inline: auto; padding-block: var(--s-5) var(--s-8); border-top: var(--b-dash); }

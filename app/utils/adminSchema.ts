@@ -91,10 +91,10 @@ export const tables: TableDef[] = [
     table: 'profile', label: 'Profile', title: 'name', order: { col: 'id', asc: true }, single: true,
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
-      { key: 'headline', label: 'Hero headline', type: 'text', hint: 'Wrap the orange word in *asterisks*' },
+      { key: 'headline', label: 'Hero tagline', type: 'text', hint: 'Rotating slots in [brackets], options split by |, e.g. Looking to [optimize|automate] [complex solutions|repetitive workflows] with [simple work]. Slots change together.' },
       { key: 'role', label: 'Role', type: 'text' },
       { key: 'location', label: 'Location', type: 'text' },
-      { key: 'minecraft_line', label: 'Minecraft line', type: 'textarea' },
+      { key: 'minecraft_line', label: 'Hero eyebrow (Minecraft line)', type: 'textarea' },
       { key: 'bio', label: 'Bio', type: 'textarea' },
       { key: 'email', label: 'Public email', type: 'text' },
       { key: 'links', label: 'Links', type: 'links', hint: 'One per line: Label | https://…' },

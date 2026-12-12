@@ -8,10 +8,10 @@ import type { Certification, Experience, Post, Profile, Project, Skill } from '.
 
 export const profile: Profile = {
   name: 'Zur',
-  headline: 'I design and build *AI* products.',
+  headline: 'Looking to [optimize|automate|untangle|ship|scale] [complex solutions|repetitive workflows|messy data|smart AI products|data pipelines] with [simple work].',
   role: 'AI Ops and Data Engineer', // CONFIRM: CV says Software Engineer
   location: 'Jakarta, Indonesia',
-  minecraft_line: 'I build wonders in Minecraft, though my main craft lies in real life solutions.',
+  minecraft_line: 'Zur builds wonders in Minecraft, though his main craft lies in real life solutions.',
   bio: 'Engineer working across AI operations, data platforms and the interfaces people use to reach them. Information Systems at Telkom University (GPA 3.91 of 4.00), plus computer science at NTU Singapore.',
   email: null, // CONFIRM: add a public contact address
   links: [
