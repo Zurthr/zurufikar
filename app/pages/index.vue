@@ -209,7 +209,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   padding-inline: var(--gutter);
 }
 .zone-side { display: none; }
-.rec-inline { max-width: 22rem; margin-bottom: var(--s-5); }
+.rec-inline { max-width: 22rem; margin: var(--s-6) 0 var(--s-5); } /* top room for Zur poking over the box */
 @media (min-width: 60rem) {
   .zone-grid { grid-template-columns: var(--zone-side) minmax(0, 1fr); gap: var(--s-5); }
   .zone-side { display: block; }

@@ -49,14 +49,14 @@ const verb = computed(() => (pct.value >= 100 ? 'done' : ['compiling', 'indexing
 
 <style scoped>
 .machine { display: flex; flex-direction: column; gap: var(--s-2); padding-left: var(--s-2); }
-/* 3px cells: big 120px, small 72px; centres 30 cells apart so the teeth mesh */
-.gears { position: relative; height: calc(40 * 3px); }
+/* 2px cells: big 80px, small 48px; centres 30 cells apart so the teeth mesh */
+.gears { position: relative; height: calc(40 * 2px); }
 .g { position: absolute; transform-origin: center; }
 .g path { fill: var(--c-line); }
 .g-small path { fill: var(--c-muted); opacity: 0.55; }
 .hub { fill: var(--c-accent); }
-.g-big { width: calc(40 * 3px); left: 0; top: 0; }
-.g-small { width: calc(24 * 3px); left: calc((20 + 30 * 0.8 - 12) * 3px); top: calc((20 + 30 * 0.6 - 12) * 3px); }
+.g-big { width: calc(40 * 2px); left: 0; top: 0; }
+.g-small { width: calc(24 * 2px); left: calc((20 + 30 * 0.8 - 12) * 2px); top: calc((20 + 30 * 0.6 - 12) * 2px); }
 .bits { width: calc(31 * 4px); }
 .bits rect { fill: var(--c-line); }
 .bits .hot { fill: var(--c-accent); }
