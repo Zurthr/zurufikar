@@ -20,6 +20,8 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
 
 <style scoped>
 .zone-nav {
+  position: relative;
+  z-index: 1; /* above the sidebar gears tucked behind it */
   display: flex;
   flex-direction: column;
   gap: var(--s-2);

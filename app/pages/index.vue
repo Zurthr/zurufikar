@@ -222,11 +222,12 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   top: calc(var(--nav-h) + var(--s-4));
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: var(--s-4);
   height: calc(100vh - var(--nav-h) - var(--s-4) * 2);
   padding-bottom: var(--s-2);
 }
+/* the recommendations sit at the bottom; the gears follow straight after the index */
+.side-pin > :last-child { margin-top: auto; }
 .zone-sec { padding-bottom: var(--s-6); }
 .sec-row { display: flex; justify-content: flex-end; margin-bottom: var(--s-4); }
 .bridge {

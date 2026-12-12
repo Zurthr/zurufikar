@@ -9,7 +9,7 @@ const small = pixelGear(9, 12)
 const { deg, y } = useGearTurn(big.teeth, 0.2)
 const smallDeg = computed(() => -deg.value * (big.teeth / small.teeth) + 180 / small.teeth)
 
-const COLS = 16
+const COLS = 26
 const ROWS = 4
 const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return (Math.imul(h, 0xc2b2ae35) >>> 0) / 4294967296 }
 const tick = computed(() => Math.floor(y.value / 40))
@@ -48,19 +48,28 @@ const verb = computed(() => (pct.value >= 100 ? 'done' : ['compiling', 'indexing
 </template>
 
 <style scoped>
-.machine { display: flex; flex-direction: column; gap: var(--s-2); padding-left: var(--s-2); }
-/* 2px cells: big 80px, small 48px; centres 30 cells apart so the teeth mesh */
-.gears { position: relative; height: calc(40 * 2px); }
+/* Fills the sidebar's width; the top half of the gears tucks up behind the page index as a backdrop */
+.machine {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: calc(var(--zone-side) * -0.446 - var(--s-4)); /* up by half the gears' height (50/56 of the width, halved), plus the sidebar gap */
+}
+/* gear box is 56 x 50 cells: big (40) at the top left, small (24) centred 30 cells away
+   along (0.8, 0.6) so the teeth mesh; positions are percentages so it scales with the sidebar */
+.gears { position: relative; width: 100%; aspect-ratio: 56 / 50; opacity: 0.7; }
 .g { position: absolute; transform-origin: center; }
 .g path { fill: var(--c-line); }
 .g-small path { fill: var(--c-muted); opacity: 0.55; }
 .hub { fill: var(--c-accent); }
-.g-big { width: calc(40 * 2px); left: 0; top: 0; }
-.g-small { width: calc(24 * 2px); left: calc((20 + 30 * 0.8 - 12) * 2px); top: calc((20 + 30 * 0.6 - 12) * 2px); }
-.bits { width: calc(31 * 4px); }
+.g-big { width: calc(40 / 56 * 100%); left: 0; top: 0; }
+.g-small { width: calc(24 / 56 * 100%); left: calc(32 / 56 * 100%); top: calc(26 / 50 * 100%); }
+.bits { width: 100%; }
 .bits rect { fill: var(--c-line); }
 .bits .hot { fill: var(--c-accent); }
-.readout { display: flex; justify-content: space-between; width: calc(31 * 4px); font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); }
+.readout { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); }
 /* short screens: the box and index need the room */
 @media (max-height: 50rem) { .machine { display: none; } }
 </style>
