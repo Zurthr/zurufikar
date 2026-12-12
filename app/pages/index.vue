@@ -13,11 +13,11 @@ const logos = [
 ].map((n) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt: n }))
 
 const sections: ZoneSection[] = [
-  { id: 'work', nav: 'Key creations', icon: '/Assets/Icons/Meteor.svg', title: 'A highlight of my proudest', subtitle: 'CREATIONS', description: 'Peer into my beloved craft', sub: 'A product of ever-burning coffee and Ylang Ylang tea.' },
-  { id: 'more', nav: 'More builds', icon: '/Assets/Icons/Files.svg', title: 'A showcase of my other', subtitle: 'PROJECTS', description: 'Explore the wider workshop', sub: 'From experiments to client work, each tells a story.' },
-  { id: 'experience', nav: 'Experience', icon: '/Assets/Icons/ExpBottle.svg', title: 'A journey through my', subtitle: 'EXPERIENCES', description: 'Professional milestones', sub: 'Where I learned, grew, and made an impact.' },
-  { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg', title: 'Notes from my', subtitle: 'WORKBENCH', description: 'Written down as I build', sub: 'Lessons, write-ups and the odd rant.' },
-  { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg', title: 'Ready to start a', subtitle: 'CONVERSATION', description: "Let's build something together", sub: 'Coffee chats and collaboration await.' },
+  { id: 'work', nav: 'Key creations', icon: '/Assets/Icons/Meteor.svg' },
+  { id: 'more', nav: 'More builds', icon: '/Assets/Icons/Files.svg' },
+  { id: 'experience', nav: 'Experience', icon: '/Assets/Icons/ExpBottle.svg' },
+  { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg' },
+  { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg' },
 ]
 const barCmp = ref<{ $el: HTMLElement } | null>(null)
 const bar = computed(() => barCmp.value?.$el ?? null)

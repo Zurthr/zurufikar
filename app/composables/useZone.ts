@@ -6,10 +6,6 @@ export interface ZoneSection {
   id: string
   nav: string
   icon: string
-  title: string
-  subtitle: string
-  description: string
-  sub: string
 }
 
 export function useZone(sections: ZoneSection[], bar: Ref<HTMLElement | null> | ComputedRef<HTMLElement | null>) {
@@ -47,6 +43,5 @@ export function useZone(sections: ZoneSection[], bar: Ref<HTMLElement | null> | 
     cancelAnimationFrame(raf)
   })
 
-  const current = computed(() => sections.find((s) => s.id === active.value)!)
-  return { active, current, bgOpacity }
+  return { active, bgOpacity }
 }

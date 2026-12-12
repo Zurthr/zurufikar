@@ -58,7 +58,7 @@
   --w-zone: 84rem;      /* sticky content zone: sidebar + main */
   --w-frame: 1189px;    /* showcase frame */
   --zone-side: 13rem;   /* sidebar width */
-  --zone-bar-h: 6.5rem; /* sticky title bar */
+  --zone-bar-h: 3.5rem; /* sticky tab strip */
 
   /* Borders: square corners, 1px, no soft shadows */
   --b-width: 1px;
