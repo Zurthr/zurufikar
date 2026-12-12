@@ -7,7 +7,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--nav-h) + var(--s-4));
+  scroll-padding-top: calc(var(--nav-h) + var(--zone-bar-h) + var(--s-3));
 }
 
 @media (prefers-reduced-motion: reduce) {

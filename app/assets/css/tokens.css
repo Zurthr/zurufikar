@@ -61,6 +61,10 @@
   --w-prose: 42rem;
   --gutter: clamp(1rem, 4vw, 2rem);
   --nav-h: 3.5rem;
+  --w-zone: 84rem;      /* sticky content zone: sidebar + main */
+  --w-frame: 1189px;    /* showcase frame */
+  --zone-side: 13rem;   /* sidebar width */
+  --zone-bar-h: 6.5rem; /* sticky title bar */
 
   /* Borders: square corners, 1px, no soft shadows */
   --b-width: 1px;
