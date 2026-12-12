@@ -3,7 +3,7 @@
  * "Hear that..?" — Zur reads out recommendations.
  * A new message makes him look up ("!" while he reaches for the next chat), then he reads
  * the quote as it types out, mouth following the letters. Between quotes he
- * idles, tongue out. The mail button skips ahead; hovering pauses the rotation.
+ * idles, tongue out. The orange chat button skips ahead; hovering pauses the rotation.
  * Reduced motion: quotes swap whole and he stays still.
  */
 import type { Recommendation } from '~~/shared/types'
@@ -81,12 +81,6 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
 <template>
   <aside v-if="cur" ref="box" class="rec" aria-label="Recommendations" @mouseenter="paused = true" @mouseleave="paused = false">
-    <div class="rec-ctl">
-      <button class="mail" type="button" aria-label="Next recommendation" @click="next">
-        <img src="/Assets/Chat/Mail.svg" alt="" width="16" height="16">
-      </button>
-    </div>
-
     <!-- Zur beside the bubble he reads out; each new quote pops in -->
     <div class="stage">
       <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
@@ -101,7 +95,16 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
     <!-- title, with progress at the row's edge: a small square card per recommendation, the current one fills as he reads -->
     <div class="rec-bar">
-      <p class="rec-head display">Hear that..?</p>
+      <p class="rec-head display">
+        <!-- orange pixel chat bubble: swaps to the next recommendation -->
+        <button class="chat" type="button" aria-label="Next recommendation" @click="next">
+          <svg viewBox="0 0 10 8" width="20" height="16" shape-rendering="crispEdges" aria-hidden="true">
+            <path class="chat-body" d="M1 0h8v1h1v4h-1v1H4v1H3v1H2V6H1V5H0V1h1z" />
+            <path class="chat-dots" d="M2 3h1v1H2zM4.5 3h1v1h-1zM7 3h1v1H7z" />
+          </svg>
+        </button>
+        Hear that..?
+      </p>
       <div class="progress" aria-hidden="true">
         <span v-for="(_, k) in items" :key="k" class="seg" :class="{ 'is-now': k === pos }">
           <span class="fill" :style="{ transform: `scaleY(${k < pos ? 1 : k === pos ? read : 0})` }" />
@@ -126,9 +129,12 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 <style scoped>
 .rec { --zur-w: 4.25rem; display: flex; flex-direction: column; gap: var(--s-2); width: 100%; font-size: var(--t-sm); }
 
-.rec-head { font-size: var(--t-xl); line-height: 1; white-space: nowrap; }
-.mail { display: grid; place-items: center; width: var(--s-4); height: var(--s-4); padding: 0; border: var(--b-line); background: none; cursor: pointer; }
-.mail:hover { border-color: var(--c-accent); }
+.rec-head { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-xl); line-height: 1; white-space: nowrap; }
+.chat { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; transition: transform var(--d-fast) var(--ease); }
+.chat:hover { transform: translateY(-2px); }
+.chat:active { transform: translateY(1px); }
+.chat-body { fill: var(--c-accent); }
+.chat-dots { fill: var(--c-bg); }
 
 .rec-who { display: flex; align-items: center; gap: var(--s-2); transition: opacity var(--d-base) var(--ease); }
 .rec-who.is-out { opacity: 0; }
@@ -139,14 +145,14 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 .who-name { font-weight: 600; }
 .who-role { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.rec-ctl { display: flex; }
-.stage { display: flex; align-items: flex-start; gap: var(--s-3); }
+.stage { display: flex; align-items: flex-end; gap: var(--s-3); } /* Zur sits low, just above the title row */
 .zur { flex: none; width: var(--zur-w); }
 
 .rec-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-bottom: var(--s-2); border-bottom: var(--b-line); }
-.progress { display: flex; gap: var(--s-1); }
+/* a tight two-row cube of squares; the first entry is top-right and each new one stacks leftward */
+.progress { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 8px); grid-auto-columns: 8px; gap: 2px; direction: rtl; }
 /* square cards like the rest of the page: 1px border, fills bottom-up as he reads */
-.seg { position: relative; width: 10px; height: 10px; border: var(--b-line); background: var(--c-bg); overflow: hidden; }
+.seg { position: relative; width: 8px; height: 8px; border: var(--b-line); background: var(--c-bg); overflow: hidden; }
 .seg.is-now { border-color: var(--c-accent); }
 .fill { position: absolute; inset: 1px; background: var(--c-accent); transform-origin: bottom; transition: transform 0.12s linear; }
 
@@ -162,7 +168,7 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   font-weight: 500;
   line-height: var(--lh-snug);
   overflow-wrap: anywhere;
-  transform-origin: 0 40%;
+  transform-origin: 0 100%;
   animation: pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
@@ -171,7 +177,7 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   content: '';
   position: absolute;
   right: 100%;
-  top: calc(var(--zur-w) * 32 / 48 * 0.6 - 7px);
+  bottom: calc(var(--zur-w) * 32 / 48 * 0.4 - 7px); /* his mouth, measured up from the bottom where he sits */
   border: 7px solid transparent;
   border-right: 11px solid var(--c-text);
   border-left: 0;
