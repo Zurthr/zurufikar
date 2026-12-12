@@ -1,0 +1,204 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + var(--s-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-sans);
+  font-size: var(--t-md);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Dashed blueprint grid behind every page */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--c-line) 35%, transparent) var(--b-width), transparent var(--b-width)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--c-line) 35%, transparent) var(--b-width), transparent var(--b-width));
+  background-size: var(--s-8) var(--s-8);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 100%);
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--c-line);
+  text-underline-offset: 0.2em;
+  transition: color var(--d-fast) var(--ease), text-decoration-color var(--d-fast) var(--ease);
+}
+a:hover {
+  color: var(--c-accent);
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+::selection {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Shared layout helpers */
+.wrap {
+  width: 100%;
+  max-width: var(--w-page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.label {
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.accent {
+  color: var(--c-accent);
+}
+
+.pixel {
+  font-family: var(--f-pixel);
+  letter-spacing: 0.02em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-3);
+  top: -100%;
+  z-index: 100;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-family: var(--f-mono);
+  font-size: var(--t-sm);
+}
+.skip-link:focus {
+  top: var(--s-2);
+}
+
+/* Section scaffold used on every page */
+.section {
+  padding-block: var(--s-8);
+  border-top: var(--b-dash);
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+}
+.section-head h2 {
+  font-size: var(--t-2xl);
+}
+
+/* Fade-up on scroll (see useReveal); content is visible without JS */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(var(--s-3));
+  transition: opacity var(--d-slow) var(--ease), transform var(--d-slow) var(--ease);
+}
+.js .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Rendered Markdown (blog posts, admin preview) */
+.prose > * + * { margin-top: var(--s-3); }
+.prose h2 { margin-top: var(--s-6); font-size: var(--t-xl); }
+.prose h3 { margin-top: var(--s-5); font-size: var(--t-lg); }
+.prose ul, .prose ol { padding-left: var(--s-4); }
+.prose li + li { margin-top: var(--s-1); }
+.prose li::marker { color: var(--c-accent); }
+.prose a { color: var(--c-accent); }
+.prose code { padding: 0.1em 0.35em; border: var(--b-line); background: var(--c-bg-deep); font-family: var(--f-mono); font-size: 0.875em; }
+.prose pre { padding: var(--s-3); border: var(--b-line); background: var(--c-bg-deep); overflow-x: auto; }
+.prose pre code { padding: 0; border: 0; }
+.prose blockquote { padding-left: var(--s-3); border-left: 2px solid var(--c-accent); color: var(--c-muted); }
+.prose img { border: var(--b-line); }
+.prose hr { border: 0; border-top: var(--b-dash); margin-block: var(--s-6); }

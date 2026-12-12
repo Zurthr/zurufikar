@@ -1,0 +1,84 @@
+export interface Link {
+  label: string
+  url: string
+}
+
+export interface Profile {
+  name: string
+  headline: string // the hero line; wrap the accent word in *asterisks*
+  role: string
+  location: string
+  bio: string
+  minecraft_line: string
+  email: string | null
+  links: Link[]
+  cv_url: string | null
+}
+
+export type WorkMode = 'onsite' | 'remote' | 'hybrid'
+
+export interface Experience {
+  id: number
+  role: string
+  organisation: string
+  location: string | null
+  mode: WorkMode | null
+  start: string // YYYY-MM
+  end: string | null // YYYY-MM, null = present
+  bullets: string[]
+  sort: number
+}
+
+export interface Project {
+  id: number
+  slug: string
+  title: string
+  summary: string
+  problem: string | null
+  role: string | null
+  result: string | null
+  stack: string[]
+  cover: string | null // image or .mp4 under /public or a storage URL
+  images: string[]
+  links: Link[]
+  year: number | null
+  featured: boolean
+  sort: number
+}
+
+export type PostStatus = 'draft' | 'published'
+
+export interface Post {
+  id: number
+  slug: string
+  title: string
+  excerpt: string
+  body: string // Markdown
+  cover: string | null
+  tags: string[]
+  status: PostStatus
+  published_at: string | null // ISO date
+}
+
+export interface Skill {
+  id: number
+  name: string
+  group: string
+  sort: number
+}
+
+export interface Certification {
+  id: number
+  title: string
+  issuer: string
+  date: string | null // YYYY-MM
+  kind: 'certification' | 'award'
+}
+
+export interface SiteContent {
+  profile: Profile
+  experiences: Experience[]
+  projects: Project[]
+  skills: Skill[]
+  certifications: Certification[]
+}

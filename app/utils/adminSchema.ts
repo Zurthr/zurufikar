@@ -1,0 +1,105 @@
+export type FieldType = 'text' | 'textarea' | 'markdown' | 'list' | 'links' | 'bool' | 'number' | 'select' | 'month' | 'date' | 'image' | 'images'
+
+export interface Field {
+  key: string
+  label: string
+  type: FieldType
+  options?: string[]
+  hint?: string
+  required?: boolean
+}
+
+export interface TableDef {
+  table: string
+  label: string
+  title: string // column shown in the list
+  sub?: string // second column in the list
+  order: { col: string; asc: boolean }
+  single?: boolean // one row only (profile)
+  fields: Field[]
+  blank: () => Record<string, unknown>
+}
+
+export const tables: TableDef[] = [
+  {
+    table: 'posts', label: 'Posts', title: 'title', sub: 'status', order: { col: 'published_at', asc: false },
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'slug', label: 'Slug', type: 'text', required: true, hint: 'Lowercase words and hyphens; becomes /blog/slug' },
+      { key: 'excerpt', label: 'Excerpt', type: 'textarea', hint: 'One or two sentences for cards, RSS and social previews' },
+      { key: 'body', label: 'Body', type: 'markdown' },
+      { key: 'cover', label: 'Cover image', type: 'image' },
+      { key: 'tags', label: 'Tags', type: 'list', hint: 'One per line' },
+      { key: 'status', label: 'Status', type: 'select', options: ['draft', 'published'] },
+      { key: 'published_at', label: 'Publish date', type: 'date', hint: 'Published posts appear from this date' },
+    ],
+    blank: () => ({ title: '', slug: '', excerpt: '', body: '', cover: null, tags: [], status: 'draft', published_at: new Date().toISOString().slice(0, 10) }),
+  },
+  {
+    table: 'projects', label: 'Projects', title: 'title', sub: 'year', order: { col: 'sort', asc: true },
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'slug', label: 'Slug', type: 'text', required: true, hint: 'Becomes /work/slug' },
+      { key: 'summary', label: 'Summary', type: 'textarea', required: true },
+      { key: 'problem', label: 'Problem', type: 'textarea' },
+      { key: 'role', label: 'My role', type: 'textarea' },
+      { key: 'result', label: 'Result', type: 'textarea' },
+      { key: 'stack', label: 'Stack', type: 'list', hint: 'One per line' },
+      { key: 'cover', label: 'Cover (image or .mp4)', type: 'image' },
+      { key: 'images', label: 'Gallery', type: 'images' },
+      { key: 'links', label: 'Links', type: 'links', hint: 'One per line: Label | https://…' },
+      { key: 'year', label: 'Year', type: 'number' },
+      { key: 'featured', label: 'Featured (first three become FIG. 01–03)', type: 'bool' },
+      { key: 'sort', label: 'Order', type: 'number' },
+    ],
+    blank: () => ({ title: '', slug: '', summary: '', problem: null, role: null, result: null, stack: [], cover: null, images: [], links: [], year: new Date().getFullYear(), featured: false, sort: 100 }),
+  },
+  {
+    table: 'experiences', label: 'Experience', title: 'role', sub: 'organisation', order: { col: 'start', asc: false },
+    fields: [
+      { key: 'role', label: 'Role', type: 'text', required: true },
+      { key: 'organisation', label: 'Organisation', type: 'text', required: true },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'mode', label: 'Mode', type: 'select', options: ['', 'onsite', 'remote', 'hybrid'] },
+      { key: 'start', label: 'Start', type: 'month', required: true },
+      { key: 'end', label: 'End', type: 'month', hint: 'Leave empty for present' },
+      { key: 'bullets', label: 'Bullets', type: 'list', hint: 'One per line' },
+      { key: 'sort', label: 'Order', type: 'number' },
+    ],
+    blank: () => ({ role: '', organisation: '', location: '', mode: 'onsite', start: '', end: null, bullets: [], sort: 0 }),
+  },
+  {
+    table: 'skills', label: 'Skills', title: 'name', sub: 'group', order: { col: 'sort', asc: true },
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'group', label: 'Group', type: 'text', required: true, hint: '"Focus" is hidden from the home toolkit line' },
+      { key: 'sort', label: 'Order', type: 'number' },
+    ],
+    blank: () => ({ name: '', group: 'Tools', sort: 100 }),
+  },
+  {
+    table: 'certifications', label: 'Certifications', title: 'title', sub: 'issuer', order: { col: 'date', asc: false },
+    fields: [
+      { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'issuer', label: 'Issuer', type: 'text', required: true },
+      { key: 'date', label: 'Date', type: 'month' },
+      { key: 'kind', label: 'Kind', type: 'select', options: ['certification', 'award'] },
+    ],
+    blank: () => ({ title: '', issuer: '', date: null, kind: 'certification' }),
+  },
+  {
+    table: 'profile', label: 'Profile', title: 'name', order: { col: 'id', asc: true }, single: true,
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'headline', label: 'Hero headline', type: 'text', hint: 'Wrap the orange word in *asterisks*' },
+      { key: 'role', label: 'Role', type: 'text' },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'minecraft_line', label: 'Minecraft line', type: 'textarea' },
+      { key: 'bio', label: 'Bio', type: 'textarea' },
+      { key: 'email', label: 'Public email', type: 'text' },
+      { key: 'links', label: 'Links', type: 'links', hint: 'One per line: Label | https://…' },
+      { key: 'cv_url', label: 'CV file', type: 'image', hint: 'Upload a PDF' },
+    ],
+    blank: () => ({ id: 1 }),
+  },
+]

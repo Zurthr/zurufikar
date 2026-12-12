@@ -1,0 +1,89 @@
+/*
+ * Design tokens. Components read these variables only: no raw colours,
+ * sizes or durations in component styles.
+ */
+@font-face {
+  font-family: 'Mineglyph';
+  src: url('/Fonts/mineglyph-faithful.otf') format('opentype');
+  font-display: swap;
+}
+
+:root {
+  /* Colour */
+  --c-bg: #1e252b;
+  --c-card: #273038;
+  --c-line: #3a4650;
+  --c-text: #e8ecef;
+  --c-muted: #9aa7b2;
+  --c-accent: #ff6a2b;
+  --c-on-accent: #151a1e;
+  --c-bg-deep: #171d22; /* footer + code blocks, one step below bg */
+
+  /* Isometric block world: three faces per cube, lit from the top left */
+  --c-iso-top: #34414b;
+  --c-iso-left: #273038;
+  --c-iso-right: #1f272d;
+  --c-iso-edge: #56646f;
+  --c-accent-left: #d4551f;
+  --c-accent-right: #a8431a;
+
+  /* Type */
+  --f-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --f-pixel: 'Mineglyph', var(--f-mono);
+
+  --t-xs: 0.75rem;   /* 12 labels */
+  --t-sm: 0.875rem;  /* 14 meta */
+  --t-md: 1rem;      /* 16 body */
+  --t-lg: 1.25rem;   /* 20 lead */
+  --t-xl: 1.75rem;   /* 28 h3 */
+  --t-2xl: clamp(2rem, 4vw, 2.75rem);      /* h2 */
+  --t-3xl: clamp(2.5rem, 7vw, 5.25rem);    /* hero */
+
+  --lh-tight: 1.05;
+  --lh-snug: 1.3;
+  --lh-body: 1.6;
+  --tracking-label: 0.08em;
+
+  /* Space: 8px base */
+  --s-1: 0.25rem; /* 4 — half step, hairline gaps only */
+  --s-2: 0.5rem;  /* 8 */
+  --s-3: 1rem;    /* 16 */
+  --s-4: 1.5rem;  /* 24 */
+  --s-5: 2rem;    /* 32 */
+  --s-6: 3rem;    /* 48 */
+  --s-7: 4rem;    /* 64 */
+  --s-8: 6rem;    /* 96 */
+  --s-9: 8rem;    /* 128 */
+
+  /* Layout */
+  --w-page: 72rem;
+  --w-prose: 42rem;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --nav-h: 3.5rem;
+
+  /* Borders: square corners, 1px, no soft shadows */
+  --b-width: 1px;
+  --b-line: var(--b-width) solid var(--c-line);
+  --b-dash: var(--b-width) dashed var(--c-line);
+  --radius: 0;
+  --mark: 7px; /* corner markers */
+
+  /* Motion */
+  --d-fast: 120ms;
+  --d-base: 220ms;
+  --d-slow: 600ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Focus */
+  --focus: 2px solid var(--c-accent);
+  --focus-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-fast: 0ms;
+    --d-base: 0ms;
+    --d-slow: 0ms;
+  }
+}

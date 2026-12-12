@@ -1,0 +1,47 @@
+# Zur · portfolio
+
+Nuxt 4 site with a Supabase backend: home, case studies (`/work/[slug]`), experience changelog, blog with RSS, and an admin at `/admin`.
+
+Replaces the Laravel "Spacefolio" build, which stays on `master`.
+
+## Run locally
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Without Supabase credentials the site runs on the bundled content in `shared/seed.ts` and `/admin` shows a setup notice.
+
+## Connect Supabase
+
+1. Create a project at supabase.com.
+2. SQL Editor: run `supabase/schema.sql`, then `supabase/seed.sql`.
+3. Authentication > Sign In / Providers: turn off **Allow new users to sign up**.
+4. Authentication > Users > Add user: create your admin login.
+5. SQL Editor: `insert into public.admins (user_id) values ('<that user id>');`
+6. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings > API).
+
+Edit `shared/seed.ts` and run `npm run seed:sql` to regenerate `supabase/seed.sql`.
+Re-running `seed.sql` clears and refills every content table.
+
+## Deploy on Hostinger
+
+This needs a plan with **Node.js web apps** (Business or Cloud hosting).
+
+1. hPanel > Websites > Add website > Node.js web app; connect this GitHub repo and branch.
+2. Node version 22 or newer. Build command `npm run build`. Start command `npm start`. Entry `.output/server/index.mjs`.
+3. Add the three variables from `.env.example` as environment variables.
+4. Point zurufikar.dev at the app.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `app/assets/css/tokens.css` | Every colour, size, space, border and motion value |
+| `app/components/` | Nav, button, tag, figure card, timeline entry, blog card, article layout, form field, footer title block, block world |
+| `app/pages/` | Routes |
+| `server/utils/content.ts` | Reads from Supabase, or seed content when not configured |
+| `server/routes/` | `sitemap.xml`, `rss.xml` |
+| `supabase/` | Schema with row level security, generated seed |
+| `scripts/og.mjs` | Renders `public/og.png`, the default social preview |
