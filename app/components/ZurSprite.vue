@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
- * Zur as a pixel sprite. The parent sets the mood and, while talking, the
+ * Zur as a pixel sprite: his head and a floating paw. The parent sets the mood and, while talking, the
  * mouth shape; the sprite adds its own blinks, ear twitches and a head bob.
  *   idle  — eyes shut, tongue out (content)
  *   alert — eyes wide, "!" ticks (a new message is coming)
@@ -54,15 +54,14 @@ const lift = computed(() => (props.mood === 'alert' || (props.mood === 'talk' &&
 
 <template>
   <svg class="zur-sprite" :viewBox="`0 0 ${Z.w} ${Z.h}`" shape-rendering="crispEdges" aria-hidden="true">
-    <g><path v-for="([c, d], k) in Z.body" :key="'b' + k" :fill="c" :d="d" /></g>
     <g :transform="`translate(0 ${lift})`">
       <g :transform="`translate(0 ${twitch ? -1 : 0})`"><path v-for="([c, d], k) in Z.ears" :key="'e' + k" :fill="c" :d="d" /></g>
       <path v-for="([c, d], k) in Z.head" :key="'h' + k" :fill="c" :d="d" />
       <path v-for="([c, d], k) in eyes" :key="'y' + k" :fill="c" :d="d" />
       <path v-for="([c, d], k) in mouth" :key="'m' + k" :fill="c" :d="d" />
     </g>
-    <!-- raised arm points at the bubble; it bobs with his words and shoots up on alert -->
-    <g :transform="`translate(0 ${armLift})`"><path v-for="([c, d], k) in Z.arm" :key="'p' + k" :fill="c" :d="d" /></g>
+    <!-- floating paw points at the bubble: hovers, bobs with his words, shoots up on alert -->
+    <g :transform="`translate(0 ${armLift})`"><g class="hand"><path v-for="([c, d], k) in Z.hand" :key="'p' + k" :fill="c" :d="d" /></g></g>
     <g v-if="mood === 'alert'" class="ticks"><path v-for="([c, d], k) in Z.alert" :key="'a' + k" :fill="c" :d="d" /></g>
   </svg>
 </template>
@@ -70,6 +69,8 @@ const lift = computed(() => (props.mood === 'alert' || (props.mood === 'talk' &&
 <style scoped>
 .zur-sprite { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .ticks { animation: tick 0.5s steps(2) infinite; }
+.hand { animation: hover 1.4s steps(1) infinite; }
+@keyframes hover { 50% { transform: translateY(1px); } }
 @keyframes tick { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .ticks { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ticks, .hand { animation: none; } }
 </style>

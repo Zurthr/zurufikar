@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
  * "Hear that..?" — Zur reads out recommendations.
- * A new message makes him look up ("!" while someone is typing), then he reads
+ * A new message makes him look up ("!" while he reaches for the next chat), then he reads
  * the quote as it types out, mouth following the letters. Between quotes he
  * idles, tongue out. The mail button skips ahead; hovering pauses the rotation.
  * Reduced motion: quotes swap whole and he stays still.
@@ -103,7 +103,7 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
       <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
       <div class="foot-side">
         <span class="typing" :class="{ 'is-on': mood === 'alert' }" aria-hidden="true">
-          Someone is typing<i /><i /><i />
+          Reading the next chat<i /><i /><i />
         </span>
         <div class="foot-row">
           <button class="mail" type="button" aria-label="Next recommendation" @click="next">
@@ -122,12 +122,9 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   flex-direction: column;
   gap: var(--s-2);
   width: 100%;
-  padding: var(--s-3);
-  border: var(--b-line);
-  background: var(--c-card);
   font-size: var(--t-sm);
 }
-.rec { --zur-w: 6rem; }
+.rec { --zur-w: 7.5rem; }
 .rec-head { font-size: var(--t-xl); line-height: 1; }
 
 .rec-body { display: flex; flex-direction: column; gap: var(--s-2); transition: opacity var(--d-base) var(--ease), transform var(--d-base) var(--ease); }
