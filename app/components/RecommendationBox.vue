@@ -20,6 +20,8 @@ const shown = ref(Number.POSITIVE_INFINITY) // whole quote until he starts readi
 const paused = ref(false)
 const cur = computed(() => props.items[i.value % Math.max(1, props.items.length)])
 const typed = computed(() => cur.value?.message.slice(0, shown.value) ?? '')
+const pos = computed(() => i.value % Math.max(1, props.items.length))
+const read = computed(() => Math.min(1, shown.value / Math.max(1, cur.value?.message.length ?? 1)))
 
 const SHOW = 6000 // idle time between quotes
 const ALERT = 1300 // "someone is typing"
@@ -79,15 +81,32 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
 <template>
   <aside v-if="cur" ref="box" class="rec" aria-label="Recommendations" @mouseenter="paused = true" @mouseleave="paused = false">
-    <div class="rec-top">
-      <p class="rec-head display">Hear that..?</p>
-      <div class="rec-ctl">
-        <span class="count label">{{ (i % items.length) + 1 }}/{{ items.length }}</span>
+    <p class="rec-head display">Hear that..?</p>
+
+    <!-- Zur (and the skip button) beside the bubble he reads out; each new quote pops in -->
+    <div class="stage">
+      <div class="zur-col">
+        <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
         <button class="mail" type="button" aria-label="Next recommendation" @click="next">
           <img src="/Assets/Chat/Mail.svg" alt="" width="16" height="16">
         </button>
       </div>
+      <blockquote :key="i" class="bubble" aria-live="polite">
+        <span v-if="mood === 'alert'" class="wait">Reading the next chat<i /><i /><i /></span>
+        <template v-else>
+          <span class="visually-hidden">{{ cur.message }}</span>
+          <span aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
+        </template>
+      </blockquote>
     </div>
+
+    <!-- divider doubles as progress: a segment per recommendation, the current one fills as he reads -->
+    <div class="progress" aria-hidden="true">
+      <span v-for="(_, k) in items" :key="k" class="seg">
+        <span class="fill" :style="{ transform: `scaleX(${k < pos ? 1 : k === pos ? read : 0})` }" />
+      </span>
+    </div>
+    <span class="visually-hidden">Recommendation {{ pos + 1 }} of {{ items.length }}</span>
 
     <div class="rec-who" :class="{ 'is-out': mood === 'alert' }">
       <span class="avatars" aria-hidden="true">
@@ -99,27 +118,13 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
         <span class="who-role">{{ cur.title }} @ {{ cur.company }}</span>
       </span>
     </div>
-
-    <!-- Zur beside the bubble; each new quote pops a new bubble, its tail angled down to him -->
-    <div class="stage">
-      <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
-      <blockquote :key="i" class="bubble" aria-live="polite">
-        <span v-if="mood === 'alert'" class="wait">Reading the next chat<i /><i /><i /></span>
-        <template v-else>
-          <span class="visually-hidden">{{ cur.message }}</span>
-          <span aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
-        </template>
-      </blockquote>
-    </div>
   </aside>
 </template>
 
 <style scoped>
 .rec { --zur-w: 4.25rem; display: flex; flex-direction: column; gap: var(--s-2); width: 100%; font-size: var(--t-sm); }
 
-.rec-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .rec-head { font-size: var(--t-xl); line-height: 1; white-space: nowrap; }
-.rec-ctl { display: flex; align-items: center; gap: var(--s-2); }
 .mail { display: grid; place-items: center; width: var(--s-4); height: var(--s-4); padding: 0; border: var(--b-line); background: none; cursor: pointer; }
 .mail:hover { border-color: var(--c-accent); }
 
@@ -132,8 +137,13 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 .who-name { font-weight: 600; }
 .who-role { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.stage { display: flex; align-items: flex-end; gap: var(--s-3); }
-.zur { flex: none; width: var(--zur-w); }
+.stage { display: flex; align-items: flex-start; gap: var(--s-3); }
+.zur-col { display: flex; flex: none; flex-direction: column; align-items: flex-start; gap: var(--s-2); width: var(--zur-w); }
+.zur { width: 100%; }
+
+.progress { display: flex; gap: 3px; margin-top: var(--s-1); }
+.seg { position: relative; flex: 1; height: 2px; background: var(--c-line); overflow: hidden; }
+.fill { position: absolute; inset: 0; background: var(--c-accent); transform-origin: left; transition: transform 0.12s linear; }
 
 .bubble {
   position: relative;
@@ -147,27 +157,25 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   font-weight: 500;
   line-height: var(--lh-snug);
   overflow-wrap: anywhere;
-  transform-origin: 0 100%;
+  transform-origin: 0 40%;
   animation: pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
-/* stepped tail out of the bubble's left side, angled down to Zur's head */
+/* triangle tail out of the bubble's left side, pointing at Zur's mouth */
 .bubble::after {
   content: '';
   position: absolute;
   right: 100%;
-  bottom: 0;
-  width: 16px;
-  height: 16px;
-  background: var(--c-text);
-  clip-path: polygon(100% 0, 100% 50%, 75% 50%, 75% 75%, 50% 75%, 50% 100%, 0 100%, 0 75%, 25% 75%, 25% 50%, 50% 50%, 50% 25%, 75% 25%, 75% 0);
+  top: calc(var(--zur-w) * 32 / 48 * 0.6 - 7px);
+  border: 7px solid transparent;
+  border-right: 11px solid var(--c-text);
+  border-left: 0;
 }
 .wait { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--f-mono); font-size: var(--t-xs); color: color-mix(in srgb, var(--c-bg) 70%, transparent); }
 .wait i { width: 3px; height: 3px; margin-left: 2px; background: currentColor; animation: dot 1s steps(1) infinite; }
 .wait i:nth-of-type(2) { animation-delay: 0.2s; }
 .wait i:nth-of-type(3) { animation-delay: 0.4s; }
 @keyframes dot { 50% { opacity: 0.2; } }
-.count { margin-left: auto; }
 .caret { display: inline-block; width: 0.5em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: var(--c-accent); animation: dot 0.8s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 </style>
