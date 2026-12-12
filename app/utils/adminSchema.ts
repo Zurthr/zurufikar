@@ -88,6 +88,19 @@ export const tables: TableDef[] = [
     blank: () => ({ title: '', issuer: '', date: null, kind: 'certification' }),
   },
   {
+    table: 'recommendations', label: 'Recommendations', title: 'person_name', sub: 'company', order: { col: 'sort', asc: true },
+    fields: [
+      { key: 'person_name', label: 'Name', type: 'text', required: true },
+      { key: 'title', label: 'Their title', type: 'text', required: true },
+      { key: 'company', label: 'Company', type: 'text', required: true },
+      { key: 'message', label: 'Quote', type: 'textarea', required: true, hint: 'Keep it under about 130 characters so it fits the box' },
+      { key: 'person_image', label: 'Photo', type: 'image' },
+      { key: 'company_image', label: 'Company logo', type: 'image' },
+      { key: 'sort', label: 'Order', type: 'number' },
+    ],
+    blank: () => ({ person_name: '', title: '', company: '', message: '', person_image: null, company_image: null, sort: 100 }),
+  },
+  {
     table: 'profile', label: 'Profile', title: 'name', order: { col: 'id', asc: true }, single: true,
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },

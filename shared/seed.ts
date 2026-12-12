@@ -4,7 +4,7 @@
  * turns it into supabase/seed.sql. Lines marked CONFIRM need a check before going live.
  * Phone number deliberately left out.
  */
-import type { Certification, Experience, Post, Profile, Project, Skill } from './types'
+import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill } from './types'
 
 export const profile: Profile = {
   name: 'Zur',
@@ -123,3 +123,10 @@ export const skills: Skill[] = [
 
 // CONFIRM: add from the CV
 export const certifications: Certification[] = []
+
+// From the old site's recommendations table
+export const recommendations: Recommendation[] = [
+  { id: 1, sort: 1, person_name: 'Izzafi A.', title: 'Data Eng.', company: 'TEDxTelkom', person_image: '/Assets/Chat/Ijapi.svg', company_image: '/Assets/Chat/TedXRound.svg', message: 'Versatile full-stack developer and adaptive leader who empowers his team and drives results. Highly self-driven.' },
+  { id: 2, sort: 2, person_name: 'Zulfa U.', title: 'Sr. UI/UX Dev.', company: 'Bank Indonesia', person_image: '/Assets/Chat/Zulfa.svg', company_image: '/Assets/Chat/biround.png', message: "Adaptable engineer, quickly learned BI's practices, consistently shipped amazing results. Sociable and dependable." },
+  { id: 3, sort: 3, person_name: 'Sheva Z.A', title: 'Content Lead', company: 'TEDxNTU', person_image: '/Assets/Chat/Sheva.svg', company_image: '/Assets/Chat/TedXRound.svg', message: 'Empathetic leader, very communicative and empowers teams with diverse perspectives. Collaborative and growth-oriented.' },
+]

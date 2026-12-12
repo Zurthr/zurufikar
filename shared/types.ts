@@ -75,10 +75,22 @@ export interface Certification {
   kind: 'certification' | 'award'
 }
 
+export interface Recommendation {
+  id: number
+  person_name: string
+  title: string
+  company: string
+  message: string
+  person_image: string | null
+  company_image: string | null
+  sort: number
+}
+
 export interface SiteContent {
   profile: Profile
   experiences: Experience[]
   projects: Project[]
   skills: Skill[]
   certifications: Certification[]
+  recommendations: Recommendation[]
 }

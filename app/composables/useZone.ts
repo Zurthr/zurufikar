@@ -6,6 +6,7 @@ export interface ZoneSection {
   id: string
   nav: string
   icon: string
+  desc: string // one short line under the active tab
 }
 
 export function useZone(sections: ZoneSection[], bar: Ref<HTMLElement | null> | ComputedRef<HTMLElement | null>) {

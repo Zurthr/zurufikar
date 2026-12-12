@@ -13,11 +13,11 @@ const logos = [
 ].map((n) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt: n }))
 
 const sections: ZoneSection[] = [
-  { id: 'work', nav: 'Key creations', icon: '/Assets/Icons/Meteor.svg' },
-  { id: 'more', nav: 'More builds', icon: '/Assets/Icons/Files.svg' },
-  { id: 'experience', nav: 'Experience', icon: '/Assets/Icons/ExpBottle.svg' },
-  { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg' },
-  { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg' },
+  { id: 'work', nav: 'Key creations', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
+  { id: 'more', nav: 'More builds', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
+  { id: 'experience', nav: 'Experience', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
+  { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg', desc: 'Notes from the workbench' },
+  { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg', desc: 'Coffee chats await' },
 ]
 const barCmp = ref<{ $el: HTMLElement } | null>(null)
 const bar = computed(() => barCmp.value?.$el ?? null)
@@ -59,11 +59,16 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
     </section>
 
     <!-- Sticky content zone: sidebar + title bar + background that fades in -->
-    <div class="zone">
+    <div class="zone" :style="{ '--zone-t': bgOpacity }">
       <div class="zone-bg" :style="{ opacity: bgOpacity }" aria-hidden="true" />
+      <ZoneFx :opacity="bgOpacity" />
       <div class="zone-grid">
         <aside class="zone-side">
-          <ZoneNav :sections="sections" :active="active" />
+          <div class="side-pin">
+            <ZoneNav :sections="sections" :active="active" />
+            <SideMachine />
+            <RecommendationBox v-if="data!.recommendations.length" :items="data!.recommendations" />
+          </div>
         </aside>
 
         <div class="zone-main">
@@ -129,6 +134,10 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
           <!-- 05 Contact -->
           <section id="contact" class="zone-sec contact" aria-labelledby="contact-title">
+            <!-- the sidebar (and its sticky box) is hidden on narrow screens; show the box here instead -->
+            <div v-if="data!.recommendations.length" class="rec-inline">
+              <RecommendationBox :items="data!.recommendations" />
+            </div>
             <div class="contact-inner">
               <CornerMarks />
               <h2 id="contact-title" class="contact-title">Are you ready to <span class="accent display">build</span> your idea?</h2>
@@ -189,7 +198,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url('/Assets/Images/Footer2.png') center bottom / cover no-repeat fixed;
+  background: var(--c-zone);
   transition: opacity var(--d-fast) linear;
 }
 .zone-grid {
@@ -200,11 +209,24 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   padding-inline: var(--gutter);
 }
 .zone-side { display: none; }
+.rec-inline { max-width: 22rem; margin-bottom: var(--s-5); }
 @media (min-width: 60rem) {
   .zone-grid { grid-template-columns: var(--zone-side) minmax(0, 1fr); gap: var(--s-5); }
   .zone-side { display: block; }
+  .rec-inline { display: none; }
 }
 .zone-main { min-width: 0; padding-bottom: var(--s-6); }
+/* sidebar: page index at the top, recommendations pinned to the bottom */
+.side-pin {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--s-4));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-4);
+  height: calc(100vh - var(--nav-h) - var(--s-4) * 2);
+  padding-bottom: var(--s-2);
+}
 .zone-sec { padding-bottom: var(--s-6); }
 .sec-row { display: flex; justify-content: flex-end; margin-bottom: var(--s-4); }
 .bridge {

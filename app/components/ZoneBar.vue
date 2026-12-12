@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
  * Sticky section bar styled as a browser tab strip. Every tab is the same
- * height; the active one is joined to the page below. Tabs are links.
+ * height; the active one pokes up with a short line under its name and
+ * joins the page below. Tabs are links.
  */
 import type { ZoneSection } from '~/composables/useZone'
 defineProps<{ sections: ZoneSection[]; active: string }>()
@@ -18,8 +19,11 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
         :class="{ 'is-active': s.id === active }"
         :aria-current="s.id === active ? 'location' : undefined"
       >
-        <img :src="s.icon" alt="" width="16" height="16" class="tab-icon">
-        <span class="tab-name">{{ s.nav }}</span>
+        <span class="tab-row">
+          <img :src="s.icon" alt="" width="16" height="16" class="tab-icon">
+          <span class="tab-name">{{ s.nav }}</span>
+        </span>
+        <span v-if="s.id === active" class="tab-desc">{{ s.desc }}</span>
       </a>
     </nav>
   </div>
@@ -34,7 +38,8 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
   align-items: flex-end;
   height: var(--zone-bar-h);
   margin-bottom: var(--s-4);
-  background: var(--c-bg);
+  /* follows the zone's background as it fades in (--zone-t: 0..1) */
+  background: color-mix(in srgb, var(--c-zone) calc(var(--zone-t, 0) * 100%), var(--c-bg));
 }
 /* the line the tabs sit on */
 .zone-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: var(--b-line); }
@@ -43,8 +48,9 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
 .tab {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: var(--s-2);
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-1);
   flex: 0 1 12rem;
   min-width: 0;
   height: 2.5rem;
@@ -53,8 +59,10 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
   border-bottom: 0;
   color: var(--c-muted);
   text-decoration: none;
-  transition: color var(--d-fast) var(--ease), background var(--d-fast) var(--ease);
+  transition: color var(--d-fast) var(--ease), background var(--d-fast) var(--ease), height var(--d-base) var(--ease);
 }
+.tab-row { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.tab-desc { font-size: var(--t-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* divider between inactive tabs, like a browser */
 .tab:not(.is-active) + .tab:not(.is-active)::before {
   content: '';
@@ -69,6 +77,7 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
 .tab-name { overflow: hidden; font-family: var(--f-display); font-size: var(--t-lg); line-height: 1; white-space: nowrap; text-overflow: ellipsis; }
 
 .tab.is-active {
+  height: calc(var(--zone-bar-h) - var(--s-2));
   background: var(--c-card);
   border-color: var(--c-line);
   border-top: 2px solid var(--c-accent);
@@ -83,5 +92,6 @@ defineProps<{ sections: ZoneSection[]; active: string }>()
   .tab:not(.is-active) { flex: none; }
   .tab:not(.is-active) .tab-name { display: none; }
   .tab.is-active { flex: 1 1 auto; }
+  .tab:not(.is-active) { justify-content: flex-end; padding-bottom: var(--s-2); }
 }
 </style>

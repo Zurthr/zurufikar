@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Certification, Experience, Post, Profile, Project, Skill } from '~~/shared/types'
+import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill } from '~~/shared/types'
 import * as seed from '~~/shared/seed'
 
 let client: SupabaseClient | null | undefined
@@ -46,6 +46,11 @@ export async function getSkills(): Promise<Skill[]> {
 export async function getCertifications(): Promise<Certification[]> {
   if (usingSeed()) return seed.certifications
   return rows<Certification>('certifications', 'date', false)
+}
+
+export async function getRecommendations(): Promise<Recommendation[]> {
+  if (usingSeed()) return seed.recommendations
+  return rows<Recommendation>('recommendations', 'sort')
 }
 
 /** Published posts only, newest first. */

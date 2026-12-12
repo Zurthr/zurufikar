@@ -12,6 +12,7 @@
   --c-accent: #ff6a2b;
   --c-on-accent: #151a1e;
   --c-bg-deep: #171d22; /* footer + code blocks, one step below bg */
+  --c-zone: #262f37;    /* content zone: one step lighter than bg, fades in on scroll */
 
   /* Isometric block world: three faces per cube, lit from the top left */
   --c-iso-top: #34414b;
@@ -58,7 +59,7 @@
   --w-zone: 84rem;      /* sticky content zone: sidebar + main */
   --w-frame: 1189px;    /* showcase frame */
   --zone-side: 13rem;   /* sidebar width */
-  --zone-bar-h: 3.5rem; /* sticky tab strip */
+  --zone-bar-h: 4.75rem; /* sticky tab strip; the active tab pokes up */
 
   /* Borders: square corners, 1px, no soft shadows */
   --b-width: 1px;

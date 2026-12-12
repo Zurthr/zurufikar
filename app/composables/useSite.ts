@@ -1,4 +1,4 @@
-import type { Certification, Experience, Post, Profile, Project, Skill } from '~~/shared/types'
+import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill } from '~~/shared/types'
 
 export interface SitePayload {
   profile: Profile
@@ -6,6 +6,7 @@ export interface SitePayload {
   projects: Project[]
   skills: Skill[]
   certifications: Certification[]
+  recommendations: Recommendation[]
   posts: Omit<Post, 'body'>[]
   usingSeed: boolean
 }

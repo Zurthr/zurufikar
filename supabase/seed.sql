@@ -1,5 +1,5 @@
 -- Generated from shared/seed.ts. Safe to re-run: it clears content tables first.
-truncate public.experiences, public.projects, public.posts, public.skills, public.certifications restart identity;
+truncate public.experiences, public.projects, public.posts, public.skills, public.certifications, public.recommendations restart identity;
 delete from public.profile;
 
 insert into public.profile (id, name, headline, role, location, minecraft_line, bio, email, links, cv_url) values
@@ -54,4 +54,9 @@ insert into public.skills (name, "group", sort) values
   ('SQL', 'Tools', 10),
   ('Tableau', 'Tools', 11),
   ('Framer', 'Tools', 12);
+
+insert into public.recommendations (sort, person_name, title, company, person_image, company_image, message) values
+  (1, 'Izzafi A.', 'Data Eng.', 'TEDxTelkom', '/Assets/Chat/Ijapi.svg', '/Assets/Chat/TedXRound.svg', 'Versatile full-stack developer and adaptive leader who empowers his team and drives results. Highly self-driven.'),
+  (2, 'Zulfa U.', 'Sr. UI/UX Dev.', 'Bank Indonesia', '/Assets/Chat/Zulfa.svg', '/Assets/Chat/biround.png', 'Adaptable engineer, quickly learned BI''s practices, consistently shipped amazing results. Sociable and dependable.'),
+  (3, 'Sheva Z.A', 'Content Lead', 'TEDxNTU', '/Assets/Chat/Sheva.svg', '/Assets/Chat/TedXRound.svg', 'Empathetic leader, very communicative and empowers teams with diverse perspectives. Collaborative and growth-oriented.');
 
