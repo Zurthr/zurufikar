@@ -55,7 +55,9 @@ const verb = computed(() => (pct.value >= 100 ? 'done' : ['compiling', 'indexing
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
-  margin-top: calc(var(--zone-side) * -0.446 - var(--s-4)); /* up by half the gears' height (50/56 of the width, halved), plus the sidebar gap */
+  /* up by the gears' full height (50/56 of the width), the sidebar gap, the gear-to-strip gap and the closing brace's line less 24px,
+     so the bits strip lands 24px under the last index item and the gears sit wholly behind the index */
+  margin-top: calc(var(--zone-side) * -50 / 56 - var(--s-4) - 18px);
 }
 /* gear box is 56 x 50 cells: big (40) at the top left, small (24) centred 30 cells away
    along (0.8, 0.6) so the teeth mesh; positions are percentages so it scales with the sidebar */
