@@ -94,7 +94,7 @@ const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
     <!-- Dashboard -->
     <div v-else-if="isAdmin" class="dash">
       <aside class="side">
-        <NuxtLink to="/" class="pixel brand">Zur · admin</NuxtLink>
+        <NuxtLink to="/" class="brand"><Wordmark /> <span class="label">admin</span></NuxtLink>
         <nav aria-label="Content">
           <button v-for="d in tables" :key="d.table" :aria-current="d === active ? 'page' : undefined" @click="pick(d)">{{ d.label }}</button>
         </nav>
@@ -148,7 +148,7 @@ const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
 .dash { display: grid; min-height: 100vh; }
 @media (min-width: 52rem) { .dash { grid-template-columns: 14rem 1fr; } }
 .side { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); border-right: var(--b-line); background: var(--c-bg-deep); }
-.brand { font-size: var(--t-lg); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: var(--s-2); color: var(--c-text); text-decoration: none; }
 .side nav { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 @media (min-width: 52rem) { .side nav { flex-direction: column; } }
 .side nav button { padding: var(--s-2) var(--s-3); border: var(--b-width) solid transparent; background: none; text-align: left; font-family: var(--f-mono); font-size: var(--t-sm); color: var(--c-muted); cursor: pointer; }

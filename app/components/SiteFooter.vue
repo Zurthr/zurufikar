@@ -11,8 +11,8 @@ const sheet = computed(() => (route.path === '/' ? 'INDEX' : route.path.split('/
     <div class="wrap">
       <div class="block">
         <div class="cell cell-title">
-          <span class="label">Project</span>
-          <span class="pixel big">Zur's build manual</span>
+          <span class="label">Project · build manual</span>
+          <Wordmark class="big" />
         </div>
         <div class="cell">
           <span class="label">Drawn by</span>
@@ -61,7 +61,7 @@ const sheet = computed(() => (route.path === '/' ? 'INDEX' : route.path.split('/
   min-width: 0;
 }
 .cell-title, .cell-links { grid-column: 1 / -1; }
-.big { font-size: var(--t-xl); color: var(--c-text); }
+.big { font-size: var(--t-2xl); color: var(--c-text); margin-top: var(--s-2); }
 .links { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .fine { margin-top: var(--s-3); }
 @media (min-width: 52rem) {

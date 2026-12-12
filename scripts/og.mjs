@@ -1,6 +1,10 @@
-// Renders public/og.png (1200x630), the default social preview. Run: node scripts/og.mjs
+// Renders public/og.png (1200x630), the default social preview. Run: npm run og
 import { Resvg } from '@resvg/resvg-js'
 import { writeFileSync } from 'node:fs'
+import { cellsPath, wordmarkCells } from '../shared/wordmark.ts'
+
+const wm = wordmarkCells()
+const WM = 4.6 // px per cell
 
 const A = 26
 const P = (x, y, z) => [600 + 330 + (x - y) * A, 250 + ((x + y) * A) / 2 - z * A]
@@ -29,8 +33,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <text x="70" y="220" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" fill="#e8ecef" letter-spacing="-2">I design</text>
   <text x="70" y="302" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" fill="#e8ecef" letter-spacing="-2">and build</text>
   <text x="70" y="384" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="76" letter-spacing="-2"><tspan fill="#ff6a2b">AI</tspan><tspan fill="#e8ecef"> products.</tspan></text>
-  <text x="72" y="540" font-family="Mineglyph" font-size="40" fill="#e8ecef">Zur</text>
-  <text x="160" y="538" font-family="Consolas, monospace" font-size="20" fill="#9aa7b2">zurufikar.dev</text>
+  <g transform="translate(72 498) scale(${WM})" shape-rendering="crispEdges">
+    <path d="${cellsPath(wm.word)}" fill="#e8ecef"/><path d="${cellsPath(wm.star)}" fill="#ff6a2b"/>
+  </g>
+  <text x="${72 + wm.width * WM + 24}" y="540" font-family="Consolas, monospace" font-size="20" fill="#9aa7b2">zurufikar.dev</text>
 </svg>`
 
 const png = new Resvg(svg, {

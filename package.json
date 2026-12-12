@@ -9,6 +9,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
+    "og": "node --experimental-strip-types --no-warnings scripts/og.mjs",
     "seed:sql": "node --experimental-strip-types --no-warnings scripts/seed-sql.mjs > supabase/seed.sql"
   },
   "engines": {

@@ -12,9 +12,8 @@ const links = [
 <template>
   <header class="nav">
     <div class="wrap nav-inner">
-      <NuxtLink to="/" class="nav-logo" aria-label="Zur, home">
-        <img src="/Assets/ZurLogo.png" alt="" width="28" height="28">
-        <span class="pixel">Zur</span>
+      <NuxtLink to="/" class="nav-logo" aria-label="ZURU, home">
+        <Wordmark />
       </NuxtLink>
 
       <button class="nav-toggle" :aria-expanded="open" aria-controls="nav-menu" @click="open = !open">
@@ -44,8 +43,8 @@ const links = [
   backdrop-filter: blur(8px);
 }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 100%; }
-.nav-logo { display: flex; align-items: center; gap: var(--s-2); text-decoration: none; font-size: var(--t-lg); }
-.nav-logo img { image-rendering: pixelated; }
+.nav-logo { display: flex; align-items: center; color: var(--c-text); font-size: var(--t-lg); }
+.nav-logo:hover { color: var(--c-text); }
 .nav-toggle {
   min-height: var(--s-6);
   padding: 0 var(--s-3);

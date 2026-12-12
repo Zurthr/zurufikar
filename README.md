@@ -44,4 +44,5 @@ This needs a plan with **Node.js web apps** (Business or Cloud hosting).
 | `server/utils/content.ts` | Reads from Supabase, or seed content when not configured |
 | `server/routes/` | `sitemap.xml`, `rss.xml` |
 | `supabase/` | Schema with row level security, generated seed |
-| `scripts/og.mjs` | Renders `public/og.png`, the default social preview |
+| `scripts/og.mjs` | `npm run og` renders `public/og.png`, the default social preview |
+| `shared/wordmark.ts` | The ZURU pixel wordmark grid, used by the site and the preview image |
