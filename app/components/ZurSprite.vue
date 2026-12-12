@@ -48,6 +48,7 @@ const mouth = computed(() => {
   return Z.mouth[props.mouth]
 })
 // head rises a pixel whenever the mouth opens; alert pops it up too
+const armLift = computed(() => (props.mood === 'alert' ? -2 : props.mood === 'talk' && props.mouth !== 'closed' ? -1 : 0))
 const lift = computed(() => (props.mood === 'alert' || (props.mood === 'talk' && props.mouth === 'open') ? -1 : 0))
 </script>
 
@@ -60,6 +61,8 @@ const lift = computed(() => (props.mood === 'alert' || (props.mood === 'talk' &&
       <path v-for="([c, d], k) in eyes" :key="'y' + k" :fill="c" :d="d" />
       <path v-for="([c, d], k) in mouth" :key="'m' + k" :fill="c" :d="d" />
     </g>
+    <!-- raised arm points at the bubble; it bobs with his words and shoots up on alert -->
+    <g :transform="`translate(0 ${armLift})`"><path v-for="([c, d], k) in Z.arm" :key="'p' + k" :fill="c" :d="d" /></g>
     <g v-if="mood === 'alert'" class="ticks"><path v-for="([c, d], k) in Z.alert" :key="'a' + k" :fill="c" :d="d" /></g>
   </svg>
 </template>

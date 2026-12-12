@@ -79,16 +79,9 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
 <template>
   <aside v-if="cur" ref="box" class="rec" aria-label="Recommendations" @mouseenter="paused = true" @mouseleave="paused = false">
-    <div class="rec-top">
-      <p class="rec-head display">Hear that..?</p>
-      <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
-    </div>
+    <p class="rec-head display">Hear that..?</p>
 
     <div class="rec-body" :class="{ 'is-out': mood === 'alert' }">
-      <blockquote class="bubble" aria-live="polite">
-        <span class="visually-hidden">{{ cur.message }}</span>
-        <span aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
-      </blockquote>
       <div class="rec-who">
         <span class="avatars" aria-hidden="true">
           <img v-if="cur.person_image" :src="cur.person_image" alt="" width="32" height="32">
@@ -99,16 +92,26 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
           <span class="who-role">{{ cur.title }} @ {{ cur.company }}</span>
         </span>
       </div>
+      <!-- the speech bubble Zur reads out; its tail points down at him -->
+      <blockquote class="bubble" aria-live="polite">
+        <span class="visually-hidden">{{ cur.message }}</span>
+        <span aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
+      </blockquote>
     </div>
 
     <div class="rec-foot">
-      <button class="mail" type="button" aria-label="Next recommendation" @click="next">
-        <img src="/Assets/Chat/Mail.svg" alt="" width="18" height="18">
-      </button>
-      <span class="typing" :class="{ 'is-on': mood === 'alert' }" aria-hidden="true">
-        Someone is typing<i /><i /><i />
-      </span>
-      <span class="count label">{{ (i % items.length) + 1 }}/{{ items.length }}</span>
+      <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
+      <div class="foot-side">
+        <span class="typing" :class="{ 'is-on': mood === 'alert' }" aria-hidden="true">
+          Someone is typing<i /><i /><i />
+        </span>
+        <div class="foot-row">
+          <button class="mail" type="button" aria-label="Next recommendation" @click="next">
+            <img src="/Assets/Chat/Mail.svg" alt="" width="18" height="18">
+          </button>
+          <span class="count label">{{ (i % items.length) + 1 }}/{{ items.length }}</span>
+        </div>
+      </div>
     </div>
   </aside>
 </template>
@@ -124,11 +127,8 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   background: var(--c-card);
   font-size: var(--t-sm);
 }
-.rec { position: relative; }
-/* Zur pokes up over the top edge of the box */
-.rec-top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-2); margin-top: calc(var(--s-6) * -1); }
-.rec-head { font-size: var(--t-lg); line-height: 1; padding-bottom: var(--s-1); white-space: nowrap; }
-.zur { flex: none; width: 4.5rem; margin-bottom: calc(var(--s-2) * -1); }
+.rec { --zur-w: 6rem; }
+.rec-head { font-size: var(--t-xl); line-height: 1; }
 
 .rec-body { display: flex; flex-direction: column; gap: var(--s-2); transition: opacity var(--d-base) var(--ease), transform var(--d-base) var(--ease); }
 .rec-body.is-out { opacity: 0; transform: translateY(calc(var(--s-1) * -1)); }
@@ -143,29 +143,29 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
 
 .bubble {
   position: relative;
-  z-index: 1;
-  min-height: 7.5rem;
+  min-height: 6.5rem;
   padding: var(--s-2) var(--s-3);
-  border: var(--b-line);
-  background: var(--c-bg-deep);
-  color: var(--c-text);
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-weight: 500;
   line-height: var(--lh-snug);
 }
-/* square speech tail */
-.bubble::before {
+/* stepped pixel tail, pointing down at Zur's head (20 of his 48 columns in) */
+.bubble::after {
   content: '';
   position: absolute;
-  top: calc(var(--s-2) * -1);
-  right: calc(var(--s-5) + var(--s-1));
-  width: var(--s-2);
-  height: var(--s-2);
-  border-left: var(--b-line);
-  border-top: var(--b-line);
-  background: var(--c-bg-deep);
-  transform: translateY(50%) rotate(45deg);
+  top: 100%;
+  left: calc(var(--zur-w) * 20 / 48 - 9px);
+  width: 18px;
+  height: 12px;
+  background: var(--c-text);
+  clip-path: polygon(0 0, 100% 0, 100% 33.3%, 83.3% 33.3%, 83.3% 66.6%, 66.6% 66.6%, 66.6% 100%, 33.3% 100%, 33.3% 66.6%, 16.6% 66.6%, 16.6% 33.3%, 0 33.3%);
 }
 
-.rec-foot { display: flex; align-items: center; gap: var(--s-2); }
+.rec-foot { display: flex; align-items: flex-end; gap: var(--s-2); margin-top: var(--s-2); }
+.zur { flex: none; width: var(--zur-w); }
+.foot-side { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.foot-row { display: flex; align-items: center; gap: var(--s-2); }
 .mail { display: grid; place-items: center; width: var(--s-5); height: var(--s-5); padding: 0; border: var(--b-line); background: none; cursor: pointer; }
 .mail:hover { border-color: var(--c-accent); }
 .typing {
@@ -176,6 +176,7 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   font-size: var(--t-xs);
   color: var(--c-muted);
   opacity: 0;
+  line-height: var(--lh-snug);
   transform: translateX(calc(var(--s-1) * -1));
   transition: opacity var(--d-base) var(--ease), transform var(--d-base) var(--ease);
 }
