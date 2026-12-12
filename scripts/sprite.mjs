@@ -147,14 +147,17 @@ dots(head, [
 
 // Forearm along an axis; t is 0 at the elbow, 1 at the wrist
 const axisT = (x0, y0, x1, y1) => (x, y) => ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)
-// a floating paw beside his head, pointing up (no arm: it hovers)
+// a floating paw beside his head, pointing up and out toward the bubble (no arm: it hovers)
+const A = [37.8, 22] // where the cuff starts
+const dir = [0.6, -0.8] // pointing direction, up and to the right
+const along = (k) => [A[0] + dir[0] * k, A[1] + dir[1] * k]
 const hand = layer([
-  { name: 'cuff', key: 'W', shape: roundRect(39.6, 23, 47.4, 26.5, 1) },
-  { name: 'paw', key: 'B', shape: inEllipse(43.5, 19.2, 4.5, 4.2) },
-  { name: 'finger', key: 'B', shape: roundRect(40.4, 8.2, 44.6, 17.5, 1.8) },
+  { name: 'cuff', key: 'W', shape: band(...A, ...along(3), 7.6) },
+  { name: 'paw', key: 'B', shape: inEllipse(...along(6), 4.7, 4.7) },
+  { name: 'finger', key: 'B', shape: (x, y) => band(...along(8), ...along(14.2), 3.8)(x, y) || inEllipse(...along(14), 1.9, 1.9)(x, y) },
 ], { noLine: [['finger', 'paw']] })
-dots(hand, px('44,19:K 44,20:K 46,19:K 46,20:K 42,10:m 42,11:m'))
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hand[y][x] === 'W' && x % 2 === 0) hand[y][x] = 'u' // ribbed cuff
+dots(hand, px('41,18:K 42,19:K 44,17:K 45,18:K'))
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hand[y][x] === 'W' && (x + y) % 2 === 0) hand[y][x] = 'u' // ribbed cuff
 
 // moving parts
 const eyes = {
@@ -170,7 +173,7 @@ const mouth = {
   open: dots(blank(), px(`${smile} 15,21:K 25,21:K 16,21:W 17,21:M 18-22,21:M 23,21:M 24,21:W 16,22:K 17,22:M 23,22:M 24,22:K 17,22:K 18,22:M 19-21,22:T 22,22:M 23,22:K 18-22,23:K`)),
 }
 // '!' ticks, up by the raised finger
-const alert = dots(blank(), px('39,3:O 39,4:O 40,5:O 47,4:O 47,5:O 46,6:O 47,10:O 47,11:O'))
+const alert = dots(blank(), px('39,2:O 39,3:O 40,4:O 44,0:O 45,0:O 46,1:O'))
 
 // ---------- output ----------
 function paths(g) {
