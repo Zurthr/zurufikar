@@ -59,12 +59,12 @@ const current = computed(() => props.items[active.value]!)
   <div class="frame">
     <CornerMarks />
 
-    <div class="row row-head">
-      <p class="slash-head"><span class="slashes" aria-hidden="true">//</span>selected work. {{ n }} figures.</p>
-    </div>
-
+    <!-- one row: a small heading with its line under it, buttons at the edge -->
     <div class="row row-lead">
-      <p class="lead">Built. Shipped. Measured. The problem, my role, the result and the stack for each.</p>
+      <div class="lead-text">
+        <p class="slash-head label"><span class="slashes" aria-hidden="true">//</span>selected work. {{ n }} figures.</p>
+        <p class="lead">Built. Shipped. Measured. The problem, my role, the result and the stack for each.</p>
+      </div>
       <div class="lead-cta">
         <UiButton to="#more">Projects ↓</UiButton>
         <UiButton to="/experience" variant="ghost">Experiences</UiButton>
@@ -130,11 +130,12 @@ const current = computed(() => props.items[active.value]!)
 .row { border-bottom: var(--b-line); padding: var(--s-6) var(--s-4); }
 @media (min-width: 44rem) { .row { padding-inline: var(--s-6); } }
 
-.slash-head { font-family: var(--f-mono); font-size: var(--t-xl); font-weight: 500; letter-spacing: -0.02em; }
-.slashes { margin-right: var(--s-3); color: var(--c-line); letter-spacing: -0.3em; }
+.lead-text { display: grid; gap: var(--s-1); }
+.slash-head { color: var(--c-text); }
+.slashes { margin-right: var(--s-2); color: var(--c-accent); letter-spacing: -0.2em; }
 
-.row-lead { display: grid; gap: var(--s-4); padding-block: var(--s-5); }
-.lead { font-size: var(--t-lg); color: var(--c-muted); line-height: var(--lh-snug); max-width: 34ch; text-wrap: balance; }
+.row-lead { display: grid; gap: var(--s-3); padding-block: var(--s-4); }
+.lead { font-size: var(--t-sm); color: var(--c-muted); line-height: var(--lh-snug); max-width: 48ch; }
 .lead-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 
 /* Stacked (default, narrow screens) */
