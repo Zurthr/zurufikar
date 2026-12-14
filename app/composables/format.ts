@@ -26,3 +26,6 @@ export const spanMonths = (start: string, end: string | null) => {
 export const pad2 = (n: number) => String(n).padStart(2, '0')
 
 export const isVideo = (src: string | null | undefined) => !!src && /\.(mp4|webm)$/i.test(src)
+
+/** 'onsite' -> 'Onsite' */
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

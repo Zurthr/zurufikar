@@ -47,7 +47,7 @@ export function fromExperience(e: Experience): Highlight {
     facts: [
       { label: 'Role', value: e.role },
       { label: 'When', value: `${fmtMonth(e.start)} → ${fmtMonth(e.end)}` },
-      { label: 'Where', value: [e.location, e.mode].filter(Boolean).join(', ') },
+      { label: 'Where', value: [e.location, e.mode && capitalize(e.mode)].filter(Boolean).join(', ') },
     ].filter((f) => f.value),
     stack: [],
     href: `/experience#exp-${e.id}`,
