@@ -25,6 +25,17 @@ Without Supabase credentials the site runs on the bundled content in `shared/see
 Edit `shared/seed.ts` and run `npm run seed:sql` to regenerate `supabase/seed.sql`.
 Re-running `seed.sql` clears and refills every content table.
 
+### Keep it awake
+
+A free Supabase project pauses after about a week with no requests. Add a daily
+Hostinger cron job (hPanel > Advanced > Cron Jobs) that runs:
+
+    curl -fsS https://zurufikar.dev/api/ping
+
+`/api/ping` reads one row, so it counts as database activity, and answers 503 if the
+database didn't respond. If Supabase is down or paused anyway, the site keeps serving
+the last content it loaded (or the bundled seed), so it never breaks.
+
 ## Deploy on Hostinger
 
 This needs a plan with **Node.js web apps** (Business or Cloud hosting).

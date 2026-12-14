@@ -16,41 +16,81 @@ function db(): SupabaseClient | null {
 
 export const usingSeed = () => db() === null
 
-async function rows<T>(table: string, order: string, ascending = true): Promise<T[]> {
-  const { data, error } = await db()!.from(table).select('*').order(order, { ascending })
-  if (error) throw createError({ statusCode: 500, statusMessage: `Could not load ${table}` })
-  return data as T[]
+/*
+ * Fallback: if Supabase is down, slow or paused, serve the last content that loaded
+ * successfully (kept in memory), or the bundled seed if nothing has loaded since the
+ * server started. The site stays up; it just shows slightly older content.
+ */
+const TIMEOUT_MS = 5000
+const lastGood = new Map<string, unknown>()
+let degraded = false
+export const isDegraded = () => degraded
+
+async function guarded<T>(key: string, load: (signal: AbortSignal) => PromiseLike<T>, fallback: T): Promise<T> {
+  try {
+    const value = await load(AbortSignal.timeout(TIMEOUT_MS))
+    lastGood.set(key, value)
+    degraded = false
+    return value
+  } catch (err) {
+    degraded = true
+    console.warn(`[content] ${key}: Supabase unavailable, serving ${lastGood.has(key) ? 'last good copy' : 'seed'}`, (err as Error)?.message)
+    return (lastGood.get(key) as T) ?? fallback
+  }
+}
+
+function rows<T>(table: string, order: string, ascending: boolean, fallback: T[]): Promise<T[]> {
+  return guarded(table, async (signal) => {
+    const { data, error } = await db()!.from(table).select('*').order(order, { ascending }).abortSignal(signal)
+    if (error) throw new Error(error.message)
+    return data as T[]
+  }, fallback)
+}
+
+/** Reads one row so the request counts as database activity (keeps a free project awake). */
+export async function ping(): Promise<{ ok: boolean; source: 'supabase' | 'seed'; ms: number }> {
+  const t = Date.now()
+  if (usingSeed()) return { ok: true, source: 'seed', ms: 0 }
+  try {
+    const { error } = await db()!.from('profile').select('id').limit(1).abortSignal(AbortSignal.timeout(TIMEOUT_MS))
+    return { ok: !error, source: 'supabase', ms: Date.now() - t }
+  } catch {
+    return { ok: false, source: 'supabase', ms: Date.now() - t }
+  }
 }
 
 export async function getProfile(): Promise<Profile> {
   if (usingSeed()) return seed.profile
-  const { data } = await db()!.from('profile').select('*').eq('id', 1).maybeSingle()
-  return (data as Profile) ?? seed.profile
+  return guarded('profile', async (signal) => {
+    const { data, error } = await db()!.from('profile').select('*').eq('id', 1).abortSignal(signal).maybeSingle()
+    if (error) throw new Error(error.message)
+    return (data as Profile) ?? seed.profile
+  }, seed.profile)
 }
 
 export async function getExperiences(): Promise<Experience[]> {
   if (usingSeed()) return seed.experiences
-  return rows<Experience>('experiences', 'start', false)
+  return rows<Experience>('experiences', 'start', false, seed.experiences)
 }
 
 export async function getProjects(): Promise<Project[]> {
   if (usingSeed()) return seed.projects
-  return rows<Project>('projects', 'sort')
+  return rows<Project>('projects', 'sort', true, seed.projects)
 }
 
 export async function getSkills(): Promise<Skill[]> {
   if (usingSeed()) return seed.skills
-  return rows<Skill>('skills', 'sort')
+  return rows<Skill>('skills', 'sort', true, seed.skills)
 }
 
 export async function getCertifications(): Promise<Certification[]> {
   if (usingSeed()) return seed.certifications
-  return rows<Certification>('certifications', 'date', false)
+  return rows<Certification>('certifications', 'date', false, seed.certifications)
 }
 
 export async function getRecommendations(): Promise<Recommendation[]> {
   if (usingSeed()) return seed.recommendations
-  return rows<Recommendation>('recommendations', 'sort')
+  return rows<Recommendation>('recommendations', 'sort', true, seed.recommendations)
 }
 
 /** Published posts only, newest first. */
@@ -61,10 +101,13 @@ export async function getPosts(): Promise<Post[]> {
       .filter((p) => p.status === 'published' && p.published_at && p.published_at <= today)
       .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
   }
-  const { data, error } = await db()!
-    .from('posts').select('*')
-    .eq('status', 'published').lte('published_at', today)
-    .order('published_at', { ascending: false })
-  if (error) throw createError({ statusCode: 500, statusMessage: 'Could not load posts' })
-  return data as Post[]
+  return guarded('posts', async (signal) => {
+    const { data, error } = await db()!
+      .from('posts').select('*')
+      .eq('status', 'published').lte('published_at', today)
+      .order('published_at', { ascending: false })
+      .abortSignal(signal)
+    if (error) throw new Error(error.message)
+    return data as Post[]
+  }, seed.posts.filter((p) => p.status === 'published'))
 }
