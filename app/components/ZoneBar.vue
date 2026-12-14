@@ -28,6 +28,7 @@ const widths = computed(() => {
 const progress = ref(0) // through the current section, 0..1
 const runner = ref(0) // px from the lane's left
 const running = ref(false)
+const dir = ref(1) // 1 running right, -1 running left
 const frame = ref(0)
 const got = ref<boolean[]>([])
 
@@ -64,11 +65,24 @@ function tick(t: number) {
   if (reduced) runner.value = target
   else if (Math.abs(d) > 0.5) runner.value += Math.sign(d) * Math.min(Math.abs(d), SPEED * dt)
   running.value = !reduced && Math.abs(d) > 1
+  if (running.value) dir.value = Math.sign(d) || 1
   stepAcc += dt
   if (stepAcc > 0.1) { stepAcc = 0; frame.value = running.value ? 1 - frame.value : 0 }
   // an icon is grabbed once he reaches it; running back past it puts it back
   rects.forEach((r, k) => { got.value[k] = runner.value >= r.left - left + 6 })
 }
+
+/*
+ * Lit dots on the runway (6px cells, the dot in the first 3px): the one under him
+ * when he stands still; up to four behind him while he runs, kicked up 1px and
+ * settling at 0.5px, fading with distance. Keyed by cell so each new one animates.
+ */
+const DOT = 6
+const trail = computed(() => {
+  const cell = Math.floor(runner.value / DOT)
+  if (!running.value) return [{ cell, k: 0 }]
+  return [1, 2, 3, 4].map((k) => ({ cell: cell - k * dir.value, k })).filter((t) => t.cell >= 0)
+})
 
 let mraf = 0
 const onScroll = () => { if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; sectionProgress() }) }
@@ -113,6 +127,16 @@ onBeforeUnmount(() => {
         </span>
       </a>
 
+      <!-- lit runway dots under and behind him -->
+      <span
+        v-for="t in trail"
+        :key="`${t.cell}-${running}`"
+        class="lit"
+        :class="{ kick: running }"
+        :style="{ left: `${t.cell * DOT}px`, opacity: 1 - t.k * 0.2 }"
+        aria-hidden="true"
+      />
+
       <!-- pocket-size Zur, running along the ground line -->
       <svg class="runner" :class="{ running }" :style="{ transform: `translateX(${runner}px)` }" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
         <path d="M2 0h4v1h1v3H6v1H2V4H1V1h1z" class="r-mane" />
@@ -148,8 +172,10 @@ onBeforeUnmount(() => {
   width: 100%;
   min-width: 0;
   padding-bottom: 10px;
-  /* dotted ground the runner runs on */
-  background: linear-gradient(90deg, var(--c-line) 50%, transparent 0) 0 calc(100% - 4px) / 6px 2px repeat-x;
+  /* dotted runway the runner runs on (6px cells, 3px dots), on a darker 2px stripe */
+  background:
+    linear-gradient(90deg, var(--c-line) 50%, transparent 0) 0 calc(100% - 4px) / 6px 2px repeat-x,
+    linear-gradient(var(--c-bg-deep), var(--c-bg-deep)) 0 calc(100% - 2px) / 100% 2px no-repeat;
 }
 
 .stop {
@@ -192,6 +218,10 @@ onBeforeUnmount(() => {
 .stop.is-next .stop-name { font-size: var(--t-base); }
 .stop:hover .stop-name { color: var(--c-accent); }
 
+.lit { position: absolute; bottom: 4px; width: 3px; height: 2px; background: var(--c-accent); pointer-events: none; }
+/* kicked up as he passes: up 1px, settling at 0.5px */
+.lit.kick { animation: kick 0.3s steps(3) forwards; }
+@keyframes kick { 0% { transform: none; } 40% { transform: translateY(-1px); } 100% { transform: translateY(-0.5px); } }
 .runner { position: absolute; left: -7px; bottom: 6px; width: 14px; height: 14px; image-rendering: pixelated; pointer-events: none; }
 .runner.running { animation: hop 0.2s steps(1) infinite; }
 @keyframes hop { 50% { margin-bottom: 1px; } }
@@ -206,6 +236,6 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .stop { transition: none; }
-  .runner.running, .stop.got .stop-icon { animation: none; }
+  .runner.running, .stop.got .stop-icon, .lit.kick { animation: none; }
 }
 </style>
