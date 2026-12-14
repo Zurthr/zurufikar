@@ -159,6 +159,8 @@ const current = computed(() => props.projects[active.value]!)
     display: grid;
     grid-template-columns: 30% 70%; /* titles column kept narrow; the stage gets the room */
     height: calc(100vh - var(--nav-h) - var(--zone-bar-h) - 4px); /* 4px clear of the bottom of the screen */
+    border-bottom: var(--b-line); /* a visible edge, so the gap below reads */
+    background: var(--c-bg);
     min-height: 30rem;
   }
   .steps { display: flex; flex-direction: column; border-right: var(--b-line); }
