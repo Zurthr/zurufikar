@@ -39,6 +39,7 @@ export const tables: TableDef[] = [
     table: 'projects', label: 'Projects', title: 'title', sub: 'year', order: { col: 'sort', asc: true },
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'kind', label: 'Kind (eyebrow on Highlights)', type: 'select', options: ['project', 'experience'] },
       { key: 'slug', label: 'Slug', type: 'text', required: true, hint: 'Becomes /work/slug' },
       { key: 'summary', label: 'Summary', type: 'textarea', required: true },
       { key: 'problem', label: 'Problem', type: 'textarea' },
@@ -52,7 +53,7 @@ export const tables: TableDef[] = [
       { key: 'featured', label: 'Featured (first three become FIG. 01–03)', type: 'bool' },
       { key: 'sort', label: 'Order', type: 'number' },
     ],
-    blank: () => ({ title: '', slug: '', summary: '', problem: null, role: null, result: null, stack: [], cover: null, images: [], links: [], year: new Date().getFullYear(), featured: false, sort: 100 }),
+    blank: () => ({ title: '', kind: 'project', slug: '', summary: '', problem: null, role: null, result: null, stack: [], cover: null, images: [], links: [], year: new Date().getFullYear(), featured: false, sort: 100 }),
   },
   {
     table: 'experiences', label: 'Experience', title: 'role', sub: 'organisation', order: { col: 'start', asc: false },

@@ -38,7 +38,7 @@ export const experiences: Experience[] = [
 ]
 
 let p = 0
-const proj = (x: Omit<Project, 'id' | 'sort' | 'images'> & { images?: string[] }): Project => ({ id: ++p, sort: p, images: [], ...x })
+const proj = (x: Omit<Project, 'id' | 'sort' | 'images' | 'kind'> & { images?: string[]; kind?: Project['kind'] }): Project => ({ id: ++p, sort: p, images: [], kind: 'project', ...x })
 
 export const projects: Project[] = [
   proj({
@@ -56,6 +56,7 @@ export const projects: Project[] = [
   }),
   proj({
     slug: 'nl-analytics',
+    kind: 'experience',
     title: 'Natural language analytics',
     summary: 'An interface for asking questions of analytics data in plain language.',
     problem: null, // CONFIRM with SKK Migas what can be said
@@ -69,6 +70,7 @@ export const projects: Project[] = [
   }),
   proj({
     slug: 'portal-data-external',
+    kind: 'experience',
     title: 'Portal Data External',
     summary: "The front office of Bank Indonesia's external data portal, where outside users reach monetary data.",
     problem: 'External users needed one fast, clear way to find and download published monetary data.',

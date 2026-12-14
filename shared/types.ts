@@ -29,9 +29,12 @@ export interface Experience {
   sort: number
 }
 
+export type ProjectKind = 'project' | 'experience'
+
 export interface Project {
   id: number
   slug: string
+  kind: ProjectKind // eyebrow on the Highlights showcase
   title: string
   summary: string
   problem: string | null

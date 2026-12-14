@@ -13,9 +13,9 @@ const logos = [
 ].map((n) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt: n }))
 
 const sections: ZoneSection[] = [
-  { id: 'work', nav: 'Key creations', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
-  { id: 'more', nav: 'More builds', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
-  { id: 'experience', nav: 'Experience', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
+  { id: 'work', nav: 'Highlights', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
+  { id: 'more', nav: 'Projects', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
+  { id: 'experience', nav: 'Experiences', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
   { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg', desc: 'Notes from the workbench' },
   { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg', desc: 'Coffee chats await' },
 ]
@@ -76,7 +76,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
           <!-- 01 Featured work -->
           <section id="work" class="zone-sec" aria-labelledby="work-title">
-            <h2 id="work-title" class="visually-hidden">Selected work</h2>
+            <h2 id="work-title" class="visually-hidden">Highlights</h2>
             <WorkShowcase :projects="featured" />
             <div class="bridge">
               <p class="bridge-big">These pride-inducing creations, from over the years</p>
@@ -85,9 +85,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             </div>
           </section>
 
-          <!-- 02 More builds -->
+          <!-- 02 Projects -->
           <section v-if="more.length" id="more" class="zone-sec" aria-labelledby="more-title">
-            <h2 id="more-title" class="visually-hidden">More builds</h2>
+            <h2 id="more-title" class="visually-hidden">Projects</h2>
             <ul class="builds">
               <li v-for="p in more" :key="p.id" v-reveal class="build">
                 <span class="label build-year">{{ p.year }}</span>
@@ -241,7 +241,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 }
 .bridge-big { font-family: var(--f-display); font-size: var(--t-2xl); font-weight: 400; line-height: 1; color: var(--c-text); }
 
-/* More builds */
+/* Projects */
 .builds { padding: 0; list-style: none; border-top: var(--b-line); }
 .build {
   display: grid;

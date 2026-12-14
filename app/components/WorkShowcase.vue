@@ -66,8 +66,8 @@ const current = computed(() => props.projects[active.value]!)
     <div class="row row-lead">
       <p class="lead">Built. Shipped. Measured. The problem, my role, the result and the stack for each.</p>
       <div class="lead-cta">
-        <UiButton to="#more">More builds ↓</UiButton>
-        <UiButton to="/experience" variant="ghost">Experience</UiButton>
+        <UiButton to="#more">Projects ↓</UiButton>
+        <UiButton to="/experience" variant="ghost">Experiences</UiButton>
       </div>
     </div>
 
@@ -75,8 +75,9 @@ const current = computed(() => props.projects[active.value]!)
       <div class="pin">
         <ol class="steps">
           <li v-for="(p, i) in projects" :key="p.id" class="step" :class="{ 'is-active': i === active }">
+            <!-- three lines: eyebrow (Experience or Project), title, short description -->
             <button class="step-btn" :aria-current="i === active ? 'step' : undefined" @click="go(i)">
-              <span class="step-num label">{{ pad2(i + 1) }}</span>
+              <span class="step-eyebrow label"><span class="step-num">{{ pad2(i + 1) }}</span> {{ p.kind === 'experience' ? 'Experience' : 'Project' }}</span>
               <span class="step-title display">{{ p.title }}</span>
             </button>
             <p class="step-sum">{{ p.summary }}</p>
@@ -141,7 +142,7 @@ const current = computed(() => props.projects[active.value]!)
 /* Stacked (default, narrow screens) */
 .steps { padding: 0; margin: 0; list-style: none; }
 .step { border-bottom: var(--b-line); padding: var(--s-4); }
-.step-btn { display: none; align-items: baseline; gap: var(--s-3); padding: 0; border: 0; background: none; text-align: left; }
+.step-btn { display: none; flex-direction: column; align-items: flex-start; gap: var(--s-1); padding: 0; border: 0; background: none; text-align: left; }
 .step-title { font-size: var(--t-xl); }
 .step-sum, .step-bar { display: none; }
 .step-full { margin: 0; }
@@ -156,7 +157,7 @@ const current = computed(() => props.projects[active.value]!)
     position: sticky;
     top: calc(var(--nav-h) + var(--zone-bar-h));
     display: grid;
-    grid-template-columns: 40% 60%;
+    grid-template-columns: 30% 70%; /* titles column kept narrow; the stage gets the room */
     height: calc(100vh - var(--nav-h) - var(--zone-bar-h));
     min-height: 30rem;
   }
@@ -168,7 +169,7 @@ const current = computed(() => props.projects[active.value]!)
     flex-direction: column;
     justify-content: center;
     gap: var(--s-2);
-    padding: var(--s-4) var(--s-5);
+    padding: var(--s-3) var(--s-4);
     color: var(--c-muted);
     transition: color var(--d-base) var(--ease), background var(--d-base) var(--ease);
   }
@@ -177,17 +178,18 @@ const current = computed(() => props.projects[active.value]!)
   .step-btn { display: flex; cursor: pointer; color: inherit; }
   .step-btn:hover .step-title { color: var(--c-accent); }
   .step.is-active .step-num { color: var(--c-accent); }
-  .step-title { font-size: var(--t-2xl); transition: color var(--d-fast) var(--ease); }
+  .step-eyebrow { display: flex; gap: var(--s-2); color: var(--c-muted); }
+  .step-title { font-size: var(--t-lg); line-height: var(--lh-snug); text-wrap: balance; transition: color var(--d-fast) var(--ease); }
+  /* short description: always shown, cut to two lines */
   .step-sum {
-    display: block;
-    max-height: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    font-size: var(--t-sm);
+    font-size: var(--t-xs);
+    line-height: var(--lh-snug);
     color: var(--c-muted);
-    opacity: 0;
-    transition: max-height var(--d-slow) var(--ease), opacity var(--d-base) var(--ease);
   }
-  .step.is-active .step-sum { max-height: 6rem; opacity: 1; }
   .step-bar { display: block; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
   .step-bar i { display: block; height: 100%; background: var(--c-accent); transform-origin: left; transform: scaleX(0); }
   .step-full { display: none; }
