@@ -23,7 +23,7 @@ export const profile: Profile = {
 }
 
 let e = 0
-const exp = (x: Omit<Experience, 'id' | 'sort'>): Experience => ({ id: ++e, sort: e, ...x })
+const exp = (x: Omit<Experience, 'id' | 'sort' | 'featured' | 'cover'> & Partial<Pick<Experience, 'featured' | 'cover'>>): Experience => ({ id: ++e, sort: e, featured: false, cover: null, ...x })
 
 export const experiences: Experience[] = [
   exp({ role: 'AI Ops and Data Engineer, management trainee', organisation: 'Huawei', location: 'Jakarta', mode: 'onsite', start: '2026-10', end: null, bullets: [] }),

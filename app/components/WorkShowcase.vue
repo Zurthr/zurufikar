@@ -5,10 +5,9 @@
  * (no wheel hijacking), so keyboard, trackpad and screen readers keep working.
  * On narrow screens every project is shown in full, stacked.
  */
-import type { Project } from '~~/shared/types'
-const props = defineProps<{ projects: Project[] }>()
+const props = defineProps<{ items: Highlight[] }>()
 
-const n = computed(() => props.projects.length)
+const n = computed(() => props.items.length)
 const jack = ref<HTMLElement | null>(null)
 const active = ref(0)
 const local = ref(0) // 0..1 progress within the active step
@@ -52,7 +51,7 @@ function go(i: number) {
   window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
-const current = computed(() => props.projects[active.value]!)
+const current = computed(() => props.items[active.value]!)
 </script>
 
 <template>
@@ -74,7 +73,7 @@ const current = computed(() => props.projects[active.value]!)
     <div ref="jack" class="jack" :style="{ '--steps': n }">
       <div class="pin">
         <ol class="steps">
-          <li v-for="(p, i) in projects" :key="p.id" class="step" :class="{ 'is-active': i === active }">
+          <li v-for="(p, i) in items" :key="p.key" class="step" :class="{ 'is-active': i === active }">
             <!-- three lines: eyebrow (Experience or Project), title, short description -->
             <button class="step-btn" :aria-current="i === active ? 'step' : undefined" @click="go(i)">
               <span class="step-eyebrow label"><span class="step-num">{{ pad2(i + 1) }}</span> {{ p.kind === 'experience' ? 'Experience' : 'Project' }}</span>
@@ -87,28 +86,26 @@ const current = computed(() => props.projects[active.value]!)
 
             <!-- Stacked layout only -->
             <div class="step-full">
-              <FigureCard :project="p" :n="i + 1" />
+              <FigureCard :item="p" :n="i + 1" />
             </div>
           </li>
         </ol>
 
         <div class="stage" aria-live="polite">
           <Transition name="swap" mode="out-in">
-            <div :key="current.id" class="stage-inner">
-              <NuxtLink :to="`/work/${current.slug}`" class="stage-media" tabindex="-1" aria-hidden="true">
+            <div :key="current.key" class="stage-inner">
+              <NuxtLink :to="current.href" class="stage-media" tabindex="-1" aria-hidden="true">
                 <video v-if="isVideo(current.cover)" :src="current.cover!" muted loop playsinline autoplay preload="metadata" />
                 <img v-else-if="current.cover" :src="current.cover" alt="">
                 <div v-else class="stage-ph"><span class="display">{{ current.title.slice(0, 1) }}</span></div>
                 <span class="stage-fig label">FIG. {{ pad2(active + 1) }}</span>
               </NuxtLink>
               <dl class="stage-facts">
-                <div v-if="current.problem"><dt class="label">Problem</dt><dd>{{ current.problem }}</dd></div>
-                <div v-if="current.role"><dt class="label">Role</dt><dd>{{ current.role }}</dd></div>
-                <div v-if="current.result"><dt class="label">Result</dt><dd>{{ current.result }}</dd></div>
+                <div v-for="f in current.facts" :key="f.label"><dt class="label">{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
               </dl>
               <div class="stage-foot">
                 <ul class="stage-stack" aria-label="Stack"><li v-for="s in current.stack" :key="s"><UiTag>{{ s }}</UiTag></li></ul>
-                <NuxtLink :to="`/work/${current.slug}`" class="stage-more">Read the case study →</NuxtLink>
+                <NuxtLink :to="current.href" class="stage-more">{{ current.more }}</NuxtLink>
               </div>
             </div>
           </Transition>

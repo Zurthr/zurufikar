@@ -2,10 +2,10 @@
 import type { ZoneSection } from '~/composables/useZone'
 const { data } = await useSite()
 const profile = computed(() => data.value!.profile)
-// up to five highlights in the showcase; the hero's block world has room for the first three
-const featured = computed(() => data.value!.projects.filter((p) => p.featured).slice(0, 5))
-const heroFeatured = computed(() => featured.value.slice(0, 3))
-const more = computed(() => data.value!.projects.filter((p) => !featured.value.includes(p)))
+// up to five highlights (projects and experiences); the hero's block world has room for three projects
+const highlights = computed(() => buildHighlights(data.value!.projects, data.value!.experiences))
+const heroFeatured = computed(() => data.value!.projects.filter((p) => p.featured).slice(0, 3))
+const more = computed(() => data.value!.projects.filter((p) => !highlights.value.some((h) => h.key === `p${p.id}`)))
 const recent = computed(() => data.value!.experiences.slice(0, 4))
 const toolkit = computed(() => data.value!.skills.filter((s) => s.group !== 'Focus'))
 
@@ -79,7 +79,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
           <!-- 01 Featured work -->
           <section id="work" class="zone-sec" aria-labelledby="work-title">
             <h2 id="work-title" class="visually-hidden">Highlights</h2>
-            <WorkShowcase :projects="featured" />
+            <WorkShowcase :items="highlights" />
             <div class="bridge">
               <p class="bridge-big">These pride-inducing creations, from over the years</p>
               <p>Though there's plenty more below to see</p>

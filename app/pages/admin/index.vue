@@ -48,6 +48,7 @@ async function load() {
   loading.value = false
   if (error) { listError.value = error.message; return }
   rows.value = data ?? []
+  countToggled()
   editing.value = d.single ? (rows.value[0] ?? 'new') : null
 }
 
@@ -62,18 +63,27 @@ async function remove(r: Record<string, unknown>) {
 
 const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
 
-/* Quick toggle from the list (Highlight on projects), saved straight away */
-const toggled = computed(() => {
+/* Quick toggle from the list (Highlight), saved straight away. The limit counts
+   across every table that shares it (projects and experiences share five slots). */
+const toggled = ref(0)
+async function countToggled() {
   const t = active.value.toggle
-  return t ? rows.value.filter((r) => r[t.key]).length : 0
-})
+  if (!t) { toggled.value = 0; return }
+  let n = 0
+  for (const table of t.shared ?? [active.value.table]) {
+    const { count } = await sb!.from(table).select('id', { count: 'exact', head: true }).eq(t.key, true)
+    n += count ?? 0
+  }
+  toggled.value = n
+}
 const atMax = computed(() => !!active.value.toggle?.max && toggled.value >= active.value.toggle.max)
 async function flip(r: Record<string, unknown>) {
   const t = active.value.toggle!
   const next = !r[t.key]
   r[t.key] = next // optimistic
+  toggled.value += next ? 1 : -1
   const { error } = await sb!.from(active.value.table).update({ [t.key]: next }).eq('id', r.id as number)
-  if (error) { r[t.key] = !next; listError.value = error.message }
+  if (error) { r[t.key] = !next; toggled.value += next ? -1 : 1; listError.value = error.message }
 }
 </script>
 
@@ -149,7 +159,7 @@ async function flip(r: Record<string, unknown>) {
                     type="checkbox"
                     :checked="!!r[active.toggle.key]"
                     :disabled="!r[active.toggle.key] && atMax"
-                    :title="!r[active.toggle.key] && atMax ? `Up to ${active.toggle.max}; untick one first` : undefined"
+                    :title="!r[active.toggle.key] && atMax ? `All ${active.toggle.max} slots are used${active.toggle.shared ? ' (projects and experiences share them)' : ''}; untick one first` : undefined"
                     :aria-label="`${active.toggle.label}: ${r[active.title]}`"
                     @change="flip(r)"
                   >

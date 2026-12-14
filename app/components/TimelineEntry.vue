@@ -4,7 +4,7 @@ defineProps<{ item: Experience; current?: boolean }>()
 </script>
 
 <template>
-  <li v-reveal class="entry">
+  <li :id="`exp-${item.id}`" v-reveal class="entry">
     <div class="entry-when">
       <span class="label">{{ fmtMonth(item.start) }} → {{ fmtMonth(item.end) }}</span>
       <span class="label entry-span">{{ spanMonths(item.start, item.end) }}</span>

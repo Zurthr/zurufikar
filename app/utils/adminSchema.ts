@@ -16,10 +16,13 @@ export interface TableDef {
   sub?: string // second column in the list
   order: { col: string; asc: boolean }
   single?: boolean // one row only (profile)
-  toggle?: { key: string; label: string; max?: number } // a checkbox at the front of each list row
+  toggle?: { key: string; label: string; max?: number; shared?: string[] } // a checkbox at the front of each list row; max counts across `shared` tables
   fields: Field[]
   blank: () => Record<string, unknown>
 }
+
+/** Highlights: five slots shared by projects and experiences */
+const HIGHLIGHT = { key: 'featured', label: 'Highlight', max: 5, shared: ['projects', 'experiences'] }
 
 export const tables: TableDef[] = [
   {
@@ -38,7 +41,7 @@ export const tables: TableDef[] = [
   },
   {
     table: 'projects', label: 'Projects', title: 'title', sub: 'year', order: { col: 'sort', asc: true },
-    toggle: { key: 'featured', label: 'Highlight', max: 5 },
+    toggle: HIGHLIGHT,
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'kind', label: 'Kind (eyebrow on Highlights)', type: 'select', options: ['project', 'experience'] },
@@ -52,13 +55,14 @@ export const tables: TableDef[] = [
       { key: 'images', label: 'Gallery', type: 'images' },
       { key: 'links', label: 'Links', type: 'links', hint: 'One per line: Label | https://…' },
       { key: 'year', label: 'Year', type: 'number' },
-      { key: 'featured', label: 'Highlight (up to five; the first three also stand in the hero)', type: 'bool' },
+      { key: 'featured', label: 'Highlight (five slots, shared with experiences; the first three projects also stand in the hero)', type: 'bool' },
       { key: 'sort', label: 'Order', type: 'number' },
     ],
     blank: () => ({ title: '', kind: 'project', slug: '', summary: '', problem: null, role: null, result: null, stack: [], cover: null, images: [], links: [], year: new Date().getFullYear(), featured: false, sort: 100 }),
   },
   {
     table: 'experiences', label: 'Experience', title: 'role', sub: 'organisation', order: { col: 'start', asc: false },
+    toggle: HIGHLIGHT,
     fields: [
       { key: 'role', label: 'Role', type: 'text', required: true },
       { key: 'organisation', label: 'Organisation', type: 'text', required: true },
@@ -66,10 +70,12 @@ export const tables: TableDef[] = [
       { key: 'mode', label: 'Mode', type: 'select', options: ['', 'onsite', 'remote', 'hybrid'] },
       { key: 'start', label: 'Start', type: 'month', required: true },
       { key: 'end', label: 'End', type: 'month', hint: 'Leave empty for present' },
-      { key: 'bullets', label: 'Bullets', type: 'list', hint: 'One per line' },
+      { key: 'bullets', label: 'Bullets', type: 'list', hint: 'One per line. The first one is the short description on Highlights' },
+      { key: 'featured', label: 'Highlight (shares the five slots with projects)', type: 'bool' },
+      { key: 'cover', label: 'Cover for Highlights (image or .mp4)', type: 'image' },
       { key: 'sort', label: 'Order', type: 'number' },
     ],
-    blank: () => ({ role: '', organisation: '', location: '', mode: 'onsite', start: '', end: null, bullets: [], sort: 0 }),
+    blank: () => ({ role: '', organisation: '', location: '', mode: 'onsite', start: '', end: null, bullets: [], featured: false, cover: null, sort: 0 }),
   },
   {
     table: 'skills', label: 'Skills', title: 'name', sub: 'group', order: { col: 'sort', asc: true },

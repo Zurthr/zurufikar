@@ -26,6 +26,8 @@ export interface Experience {
   start: string // YYYY-MM
   end: string | null // YYYY-MM, null = present
   bullets: string[]
+  featured: boolean // shown in the Highlights showcase
+  cover: string | null // optional image or .mp4 for the showcase
   sort: number
 }
 

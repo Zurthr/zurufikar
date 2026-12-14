@@ -1,34 +1,31 @@
 <script setup lang="ts">
-import type { Project } from '~~/shared/types'
-const props = defineProps<{ project: Project; n: number }>()
+const props = defineProps<{ item: Highlight; n: number }>()
 const fig = computed(() => `FIG. ${pad2(props.n)}`)
 </script>
 
 <template>
   <article v-reveal class="fig">
     <CornerMarks />
-    <NuxtLink :to="`/work/${project.slug}`" class="fig-media" :aria-label="`${project.title}, case study`" tabindex="-1">
-      <video v-if="isVideo(project.cover)" :src="project.cover!" muted loop playsinline autoplay preload="metadata" aria-hidden="true" />
-      <img v-else-if="project.cover" :src="project.cover" alt="" loading="lazy">
+    <NuxtLink :to="item.href" class="fig-media" :aria-label="item.title" tabindex="-1">
+      <video v-if="isVideo(item.cover)" :src="item.cover!" muted loop playsinline autoplay preload="metadata" aria-hidden="true" />
+      <img v-else-if="item.cover" :src="item.cover" alt="" loading="lazy">
       <div v-else class="fig-placeholder" aria-hidden="true">
-        <span class="display">{{ project.title.slice(0, 1) }}</span>
+        <span class="display">{{ item.title.slice(0, 1) }}</span>
       </div>
       <span class="fig-label label">{{ fig }}</span>
     </NuxtLink>
 
     <div class="fig-body">
-      <h3 class="display"><NuxtLink :to="`/work/${project.slug}`">{{ project.title }}</NuxtLink></h3>
-      <p class="fig-summary">{{ project.summary }}</p>
+      <h3 class="display"><NuxtLink :to="item.href">{{ item.title }}</NuxtLink></h3>
+      <p class="fig-summary">{{ item.summary }}</p>
       <dl class="fig-facts">
-        <template v-if="project.problem"><dt class="label">Problem</dt><dd>{{ project.problem }}</dd></template>
-        <template v-if="project.role"><dt class="label">Role</dt><dd>{{ project.role }}</dd></template>
-        <template v-if="project.result"><dt class="label">Result</dt><dd>{{ project.result }}</dd></template>
+        <template v-for="f in item.facts" :key="f.label"><dt class="label">{{ f.label }}</dt><dd>{{ f.value }}</dd></template>
       </dl>
       <div class="fig-foot">
         <ul class="fig-stack" aria-label="Stack">
-          <li v-for="s in project.stack" :key="s"><UiTag>{{ s }}</UiTag></li>
+          <li v-for="s in item.stack" :key="s"><UiTag>{{ s }}</UiTag></li>
         </ul>
-        <NuxtLink :to="`/work/${project.slug}`" class="fig-more label">Read →</NuxtLink>
+        <NuxtLink :to="item.href" class="fig-more label">{{ item.kind === 'experience' ? 'See →' : 'Read →' }}</NuxtLink>
       </div>
     </div>
   </article>
