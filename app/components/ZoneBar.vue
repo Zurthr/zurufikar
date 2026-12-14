@@ -74,8 +74,8 @@ function tick(t: number) {
 
 /*
  * Lit dots on the runway (6px cells, the dot in the first 3px): the one under him
- * when he stands still; up to four behind him while he runs, kicked up 1px and
- * settling at 0.5px, fading with distance. Keyed by cell so each new one animates.
+ * when he stands still; up to four behind him while he runs, kicked up 2px and
+ * settling at 1px, fading with distance. Keyed by cell so each new one animates.
  */
 const DOT = 6
 const trail = computed(() => {
@@ -123,7 +123,13 @@ onBeforeUnmount(() => {
         </span>
         <span v-else-if="k === idx + 1" class="stop-text">
           <span class="stop-name">{{ s.short }}</span>
-          <span class="stop-eyebrow">next &gt;&gt;</span>
+          <span class="stop-eyebrow">
+            Next
+            <!-- pixel-art ">" -->
+            <svg viewBox="0 0 5 7" width="5" height="7" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v1H3zM2 4h2v1H2zM1 5h2v1H1zM0 6h2v1H0z" />
+            </svg>
+          </span>
         </span>
       </a>
 
@@ -171,11 +177,11 @@ onBeforeUnmount(() => {
   align-items: stretch;
   width: 100%;
   min-width: 0;
-  padding-bottom: 10px;
-  /* dotted runway the runner runs on (6px cells, 3px dots), on a darker 2px stripe */
+  padding-bottom: 14px;
+  /* dotted runway the runner runs on (6px cells, 3px dots), on a 6px stripe in the footer's grey */
   background:
-    linear-gradient(90deg, var(--c-line) 50%, transparent 0) 0 calc(100% - 4px) / 6px 2px repeat-x,
-    linear-gradient(var(--c-bg-deep), var(--c-bg-deep)) 0 calc(100% - 2px) / 100% 2px no-repeat;
+    linear-gradient(90deg, var(--c-line) 50%, transparent 0) 0 calc(100% - 6px) / 6px 2px repeat-x,
+    linear-gradient(var(--c-bg-deep), var(--c-bg-deep)) 0 100% / 100% 6px no-repeat;
 }
 
 .stop {
@@ -193,7 +199,7 @@ onBeforeUnmount(() => {
 .stop.is-next { flex-shrink: 0; min-width: max-content; padding-right: var(--s-3); }
 .stop.is-active { flex-shrink: 1; }
 /* each stretch starts with a tick on the ground */
-.stop::before { content: ''; position: absolute; left: 0; bottom: -10px; width: 2px; height: 8px; background: var(--c-line); }
+.stop::before { content: ''; position: absolute; left: 0; bottom: -8px; width: 2px; height: 6px; background: var(--c-line); }
 .stop:first-child::before { display: none; }
 
 .stop-icon {
@@ -213,16 +219,17 @@ onBeforeUnmount(() => {
 .stop-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 .stop-name { font-family: var(--f-display); font-size: var(--t-lg); white-space: nowrap; }
 .stop-desc { font-size: var(--t-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stop-eyebrow { font-family: var(--f-mono); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-accent); }
+.stop-eyebrow { display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-display); font-size: var(--t-sm); font-weight: 700; line-height: 1; color: var(--c-accent); }
+.stop-eyebrow svg { fill: currentColor; image-rendering: pixelated; }
 .stop.is-active .stop-name { color: var(--c-text); }
 .stop.is-next .stop-name { font-size: var(--t-base); }
 .stop:hover .stop-name { color: var(--c-accent); }
 
-.lit { position: absolute; bottom: 4px; width: 3px; height: 2px; background: var(--c-accent); pointer-events: none; }
-/* kicked up as he passes: up 1px, settling at 0.5px */
+.lit { position: absolute; bottom: 6px; width: 3px; height: 2px; background: var(--c-accent); pointer-events: none; }
+/* kicked up as he passes: up 2px, settling at 1px */
 .lit.kick { animation: kick 0.3s steps(3) forwards; }
-@keyframes kick { 0% { transform: none; } 40% { transform: translateY(-1px); } 100% { transform: translateY(-0.5px); } }
-.runner { position: absolute; left: -7px; bottom: 6px; width: 14px; height: 14px; image-rendering: pixelated; pointer-events: none; }
+@keyframes kick { 0% { transform: none; } 40% { transform: translateY(-2px); } 100% { transform: translateY(-1px); } }
+.runner { position: absolute; left: -7px; bottom: 8px; width: 14px; height: 14px; image-rendering: pixelated; pointer-events: none; }
 .runner.running { animation: hop 0.2s steps(1) infinite; }
 @keyframes hop { 50% { margin-bottom: 1px; } }
 .r-mane { fill: #efe3cf; }
