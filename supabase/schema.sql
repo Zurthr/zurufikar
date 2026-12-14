@@ -94,6 +94,18 @@ create table if not exists public.recommendations (
   sort int not null default 0
 );
 
+-- Table access for the site's API roles. Newer Supabase projects grant nothing on tables
+-- made in SQL; these let the roles reach the tables, and the row level security policies
+-- below still decide which rows they may read or change. Safe to re-run.
+grant usage on schema public to anon, authenticated;
+grant select on public.profile, public.experiences, public.projects, public.skills,
+  public.certifications, public.recommendations, public.posts to anon, authenticated;
+grant insert, update, delete on public.profile, public.experiences, public.projects, public.skills,
+  public.certifications, public.recommendations, public.posts to authenticated;
+grant select on public.admins to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- Row level security: anyone reads public content, only admins write.
 do $$
 declare t text;
