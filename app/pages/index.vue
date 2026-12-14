@@ -15,11 +15,11 @@ const logos = [
 ].map((n) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt: n }))
 
 const sections: ZoneSection[] = [
-  { id: 'work', nav: 'Highlights', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
-  { id: 'more', nav: 'Projects', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
-  { id: 'experience', nav: 'Experiences', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
-  { id: 'writing', nav: 'Writing', icon: '/Assets/Icons/Quill.svg', desc: 'Notes from the workbench' },
-  { id: 'contact', nav: 'Contact', icon: '/Assets/Icons/Dino.svg', desc: 'Coffee chats await' },
+  { id: 'work', nav: 'Highlights', short: 'High.', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
+  { id: 'more', nav: 'Projects', short: 'Prjt.', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
+  { id: 'experience', nav: 'Experiences', short: 'Exp.', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
+  { id: 'writing', nav: 'Writing', short: 'Write.', icon: '/Assets/Icons/Quill.svg', desc: 'Notes from the workbench' },
+  { id: 'contact', nav: 'Contact', short: 'Cont.', icon: '/Assets/Icons/Dino.svg', desc: 'Coffee chats await' },
 ]
 const barCmp = ref<{ $el: HTMLElement } | null>(null)
 const bar = computed(() => barCmp.value?.$el ?? null)
