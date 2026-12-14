@@ -164,7 +164,9 @@ const current = computed(() => props.projects[active.value]!)
   .steps { display: flex; flex-direction: column; border-right: var(--b-line); }
   .step {
     position: relative;
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -174,22 +176,28 @@ const current = computed(() => props.projects[active.value]!)
     transition: color var(--d-base) var(--ease), background var(--d-base) var(--ease);
   }
   .step:last-child { border-bottom: 0; }
-  .step.is-active { color: var(--c-text); background: color-mix(in srgb, var(--c-card) 55%, transparent); }
+  /* the active highlight grows and shows its description */
+  .step { transition: flex-grow var(--d-slow) var(--ease), color var(--d-base) var(--ease), background var(--d-base) var(--ease); }
+  .step.is-active { flex-grow: 2; color: var(--c-text); background: color-mix(in srgb, var(--c-card) 55%, transparent); }
   .step-btn { display: flex; cursor: pointer; color: inherit; }
   .step-btn:hover .step-title { color: var(--c-accent); }
   .step.is-active .step-num { color: var(--c-accent); }
   .step-eyebrow { display: flex; gap: var(--s-2); color: var(--c-muted); }
-  .step-title { font-size: var(--t-lg); line-height: var(--lh-snug); text-wrap: balance; transition: color var(--d-fast) var(--ease); }
-  /* short description: always shown, cut to two lines */
+  /* titles are meant to be a word or two */
+  .step-btn { max-width: 100%; }
+  .step-title { max-width: 100%; overflow: hidden; font-size: var(--t-2xl); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; /* one line; longer titles trail off */ transition: color var(--d-fast) var(--ease); }
+  /* short description: only the active highlight shows it, cut to three lines */
   .step-sum {
-    display: -webkit-box;
+    display: none;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     overflow: hidden;
     font-size: var(--t-xs);
     line-height: var(--lh-snug);
     color: var(--c-muted);
   }
+  .step.is-active .step-sum { display: -webkit-box; animation: sum-in var(--d-base) var(--ease); }
+  @keyframes sum-in { from { opacity: 0; } }
   .step-bar { display: block; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
   .step-bar i { display: block; height: 100%; background: var(--c-accent); transform-origin: left; transform: scaleX(0); }
   .step-full { display: none; }

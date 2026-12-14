@@ -2,7 +2,9 @@
 import type { ZoneSection } from '~/composables/useZone'
 const { data } = await useSite()
 const profile = computed(() => data.value!.profile)
-const featured = computed(() => data.value!.projects.filter((p) => p.featured).slice(0, 3))
+// up to five highlights in the showcase; the hero's block world has room for the first three
+const featured = computed(() => data.value!.projects.filter((p) => p.featured).slice(0, 5))
+const heroFeatured = computed(() => featured.value.slice(0, 3))
 const more = computed(() => data.value!.projects.filter((p) => !featured.value.includes(p)))
 const recent = computed(() => data.value!.experiences.slice(0, 4))
 const toolkit = computed(() => data.value!.skills.filter((s) => s.group !== 'Focus'))
@@ -40,7 +42,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
         <p class="label hero-eyebrow"><span class="eb-mark" aria-hidden="true" />{{ profile.minecraft_line }}</p>
       </div>
       <div class="hero-art">
-        <BlockWorld :projects="featured" />
+        <BlockWorld :projects="heroFeatured" />
       </div>
     </section>
 

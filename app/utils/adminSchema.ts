@@ -50,7 +50,7 @@ export const tables: TableDef[] = [
       { key: 'images', label: 'Gallery', type: 'images' },
       { key: 'links', label: 'Links', type: 'links', hint: 'One per line: Label | https://…' },
       { key: 'year', label: 'Year', type: 'number' },
-      { key: 'featured', label: 'Featured (first three become FIG. 01–03)', type: 'bool' },
+      { key: 'featured', label: 'Highlight (up to five; the first three also stand in the hero)', type: 'bool' },
       { key: 'sort', label: 'Order', type: 'number' },
     ],
     blank: () => ({ title: '', kind: 'project', slug: '', summary: '', problem: null, role: null, result: null, stack: [], cover: null, images: [], links: [], year: new Date().getFullYear(), featured: false, sort: 100 }),
