@@ -16,6 +16,7 @@ export interface TableDef {
   sub?: string // second column in the list
   order: { col: string; asc: boolean }
   single?: boolean // one row only (profile)
+  toggle?: { key: string; label: string; max?: number } // a checkbox at the front of each list row
   fields: Field[]
   blank: () => Record<string, unknown>
 }
@@ -37,6 +38,7 @@ export const tables: TableDef[] = [
   },
   {
     table: 'projects', label: 'Projects', title: 'title', sub: 'year', order: { col: 'sort', asc: true },
+    toggle: { key: 'featured', label: 'Highlight', max: 5 },
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
       { key: 'kind', label: 'Kind (eyebrow on Highlights)', type: 'select', options: ['project', 'experience'] },

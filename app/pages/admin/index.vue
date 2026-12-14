@@ -61,6 +61,20 @@ async function remove(r: Record<string, unknown>) {
 }
 
 const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
+
+/* Quick toggle from the list (Highlight on projects), saved straight away */
+const toggled = computed(() => {
+  const t = active.value.toggle
+  return t ? rows.value.filter((r) => r[t.key]).length : 0
+})
+const atMax = computed(() => !!active.value.toggle?.max && toggled.value >= active.value.toggle.max)
+async function flip(r: Record<string, unknown>) {
+  const t = active.value.toggle!
+  const next = !r[t.key]
+  r[t.key] = next // optimistic
+  const { error } = await sb!.from(active.value.table).update({ [t.key]: next }).eq('id', r.id as number)
+  if (error) { r[t.key] = !next; listError.value = error.message }
+}
 </script>
 
 <template>
@@ -122,8 +136,24 @@ const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
           </header>
           <p v-if="loading" class="label">Loading…</p>
           <table v-else class="list">
+            <thead v-if="active.toggle">
+              <tr>
+                <th class="tog">{{ active.toggle.label }}<span v-if="active.toggle.max" class="muted"> {{ toggled }}/{{ active.toggle.max }}</span></th>
+                <th colspan="3" />
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="r in rows" :key="String(r.id)">
+                <td v-if="active.toggle" class="tog">
+                  <input
+                    type="checkbox"
+                    :checked="!!r[active.toggle.key]"
+                    :disabled="!r[active.toggle.key] && atMax"
+                    :title="!r[active.toggle.key] && atMax ? `Up to ${active.toggle.max}; untick one first` : undefined"
+                    :aria-label="`${active.toggle.label}: ${r[active.title]}`"
+                    @change="flip(r)"
+                  >
+                </td>
                 <td><button class="link" @click="editing = r">{{ r[active.title] }}</button></td>
                 <td class="muted">{{ active.sub ? r[active.sub] : '' }}</td>
                 <td class="right"><button class="link danger" @click="remove(r)">Delete</button></td>
@@ -165,4 +195,8 @@ const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
 .list td { padding: var(--s-2) var(--s-2); border-bottom: var(--b-line); font-size: var(--t-sm); }
 .muted { color: var(--c-muted); }
 .right { text-align: right; }
+.list th { padding: var(--s-2); border-bottom: var(--b-line); font-family: var(--f-mono); font-size: var(--t-xs); font-weight: 400; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; }
+.tog { width: 1%; white-space: nowrap; }
+.tog input { width: 1rem; height: 1rem; accent-color: var(--c-accent); cursor: pointer; }
+.tog input:disabled { cursor: not-allowed; opacity: 0.4; }
 </style>
