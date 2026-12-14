@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { marked } from 'marked'
-import type { Field, TableDef } from '~/utils/adminSchema'
+import { TAG_COLORS, type Field, type TableDef } from '~/utils/adminSchema'
+import type { Tag } from '~~/shared/types'
 
 const props = defineProps<{ def: TableDef; row: Record<string, unknown> | null; sb: SupabaseClient }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
@@ -17,7 +18,7 @@ const fromForm = (f: Field, v: unknown): unknown => {
   const lines = () => String(v ?? '').split('\n').map((s) => s.trim()).filter(Boolean)
   if (f.type === 'list' || f.type === 'images') return lines()
   if (f.type === 'links') return lines().map((l) => { const [label, ...u] = l.split('|'); return { label: label!.trim(), url: u.join('|').trim() } })
-  if (f.type === 'number') return v === '' || v === null ? null : Number(v)
+  if (f.type === 'number' || f.type === 'tag') return v === '' || v === null ? null : Number(v)
   if (f.type === 'bool') return !!v
   return v === '' ? null : v
 }
@@ -63,6 +64,32 @@ async function save() {
   else emit('saved')
 }
 
+/* Tag picker: choose an existing tag, recolour it, or add a new one in place */
+const tagList = ref<Tag[]>([])
+const hasTag = props.def.fields.some((f) => f.type === 'tag')
+async function loadTags() {
+  const { data } = await props.sb.from('tags').select('*').order('name')
+  tagList.value = (data as Tag[]) ?? []
+}
+if (hasTag) onMounted(loadTags)
+const newTag = reactive({ open: false, name: '', color: TAG_COLORS[0]! })
+async function addTag(f: Field) {
+  const name = newTag.name.trim()
+  if (!name) return
+  const { data, error: err } = await props.sb.from('tags').insert({ name, color: newTag.color }).select().single()
+  if (err) { error.value = err.message; return }
+  await loadTags()
+  form[f.key] = (data as Tag).id
+  Object.assign(newTag, { open: false, name: '' })
+}
+const pickedTag = (f: Field) => tagList.value.find((t) => t.id === Number(form[f.key])) ?? null
+async function recolor(t: Tag, color: string) {
+  const prev = t.color
+  t.color = color
+  const { error: err } = await props.sb.from('tags').update({ color }).eq('id', t.id)
+  if (err) { t.color = prev; error.value = err.message }
+}
+
 const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''), { async: false }) : ''))
 </script>
 
@@ -86,6 +113,38 @@ const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''
         <select :id="`f-${f.key}`" v-model="form[f.key]">
           <option v-for="o in f.options" :key="o" :value="o">{{ o || '—' }}</option>
         </select>
+      </FormField>
+      <FormField v-else-if="f.type === 'color'" :id="`f-${f.key}`" :label="f.label" :hint="f.hint">
+        <div class="swatches">
+          <button v-for="c in TAG_COLORS" :key="c" type="button" class="sw" :style="{ background: c }" :aria-pressed="form[f.key] === c" :aria-label="c" @click="form[f.key] = c" />
+          <input :id="`f-${f.key}`" v-model="form[f.key] as string" type="color" class="sw-custom" aria-label="Any colour">
+          <span class="tag-chip" :style="{ '--tag': String(form[f.key]) }">{{ form.name || 'Preview' }}</span>
+        </div>
+      </FormField>
+      <FormField v-else-if="f.type === 'tag'" :id="`f-${f.key}`" :label="f.label" :hint="f.hint">
+        <div class="tag-row">
+          <select :id="`f-${f.key}`" v-model="form[f.key]">
+            <option value="">No tag</option>
+            <option v-for="t in tagList" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </select>
+          <span v-if="pickedTag(f)" class="tag-chip" :style="{ '--tag': pickedTag(f)!.color }">{{ pickedTag(f)!.name }}</span>
+          <button type="button" class="link-btn" @click="newTag.open = !newTag.open">{{ newTag.open ? 'Cancel' : '+ New tag' }}</button>
+        </div>
+        <!-- colour of the chosen tag (changes it on every experience that uses it) -->
+        <div v-if="pickedTag(f) && !newTag.open" class="swatches">
+          <span class="label">Colour</span>
+          <button v-for="c in TAG_COLORS" :key="c" type="button" class="sw" :style="{ background: c }" :aria-pressed="pickedTag(f)!.color === c" :aria-label="c" @click="recolor(pickedTag(f)!, c)" />
+          <input type="color" class="sw-custom" :value="pickedTag(f)!.color" aria-label="Any colour" @change="recolor(pickedTag(f)!, ($event.target as HTMLInputElement).value)">
+        </div>
+        <div v-if="newTag.open" class="new-tag">
+          <input v-model="newTag.name" type="text" placeholder="Tag name, e.g. Freelance" aria-label="New tag name" @keydown.enter.prevent="addTag(f)">
+          <div class="swatches">
+            <button v-for="c in TAG_COLORS" :key="c" type="button" class="sw" :style="{ background: c }" :aria-pressed="newTag.color === c" :aria-label="c" @click="newTag.color = c" />
+            <input v-model="newTag.color" type="color" class="sw-custom" aria-label="Any colour">
+            <span class="tag-chip" :style="{ '--tag': newTag.color }">{{ newTag.name || 'Preview' }}</span>
+          </div>
+          <UiButton type="button" @click="addTag(f)">Add tag</UiButton>
+        </div>
       </FormField>
       <FormField v-else-if="f.type === 'markdown'" :id="`f-${f.key}`" :label="f.label" hint="Markdown. Use the preview to check it before publishing.">
         <div class="md-tabs">
@@ -127,5 +186,13 @@ const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''
 .md-tabs button[aria-pressed='true'] { border-color: var(--c-accent); color: var(--c-accent); }
 .md-preview { min-height: 12rem; padding: var(--s-4); border: var(--b-line); background: var(--c-card); }
 .upload { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-1); font-size: var(--t-sm); }
+.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.tag-row select { width: auto; min-width: 12rem; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.sw { width: 1.5rem; height: 1.5rem; padding: 0; border: 2px solid transparent; outline: 1px solid var(--c-line); cursor: pointer; }
+.sw[aria-pressed='true'] { border-color: var(--c-bg); outline: 2px solid var(--c-text); }
+.sw-custom { width: 2rem; height: 1.5rem; padding: 0; border: var(--b-line); background: none; cursor: pointer; }
+.new-tag { display: grid; gap: var(--s-2); margin-top: var(--s-2); padding: var(--s-3); border: var(--b-line); background: var(--c-card); }
+.link-btn { padding: 0; border: 0; background: none; font-family: var(--f-mono); font-size: var(--t-sm); color: var(--c-accent); cursor: pointer; }
 .thumb { width: var(--s-8); height: var(--s-6); object-fit: cover; border: var(--b-line); }
 </style>

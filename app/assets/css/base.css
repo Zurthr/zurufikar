@@ -205,3 +205,19 @@ select {
 .prose blockquote { padding-left: var(--s-3); border-left: 2px solid var(--c-accent); color: var(--c-muted); }
 .prose img { border: var(--b-line); }
 .prose hr { border: 0; border-top: var(--b-dash); margin-block: var(--s-6); }
+
+/* Coloured tag (experience type): set --tag to the tag's colour */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 var(--s-2);
+  border: var(--b-width) solid color-mix(in srgb, var(--tag, var(--c-accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--tag, var(--c-accent)) 14%, transparent);
+  color: color-mix(in srgb, var(--tag, var(--c-accent)) 75%, var(--c-text));
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+  line-height: 1.6rem;
+  white-space: nowrap;
+}
+.tag-chip::before { content: ''; width: 0.45em; height: 0.45em; background: var(--tag, var(--c-accent)); }

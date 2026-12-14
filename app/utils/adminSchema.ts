@@ -1,4 +1,4 @@
-export type FieldType = 'text' | 'textarea' | 'markdown' | 'list' | 'links' | 'bool' | 'number' | 'select' | 'month' | 'date' | 'image' | 'images'
+export type FieldType = 'text' | 'textarea' | 'markdown' | 'list' | 'links' | 'bool' | 'number' | 'select' | 'month' | 'date' | 'image' | 'images' | 'color' | 'tag'
 
 export interface Field {
   key: string
@@ -16,6 +16,7 @@ export interface TableDef {
   sub?: string // second column in the list
   order: { col: string; asc: boolean }
   single?: boolean // one row only (profile)
+  swatch?: string // colour column shown as a chip in the list
   toggle?: { key: string; label: string; max?: number; shared?: string[] } // a checkbox at the front of each list row; max counts across `shared` tables
   fields: Field[]
   blank: () => Record<string, unknown>
@@ -23,6 +24,9 @@ export interface TableDef {
 
 /** Highlights: five slots shared by projects and experiences */
 const HIGHLIGHT = { key: 'featured', label: 'Highlight', max: 5, shared: ['projects', 'experiences'] }
+
+/** Tag colours that sit well on the dark site; any other colour can be picked too */
+export const TAG_COLORS = ['#ff6b2c', '#f5c542', '#3ecf8e', '#4fa3ff', '#b38cff', '#ff6fae', '#9aa7b2']
 
 export const tables: TableDef[] = [
   {
@@ -66,6 +70,7 @@ export const tables: TableDef[] = [
     fields: [
       { key: 'role', label: 'Role', type: 'text', required: true },
       { key: 'organisation', label: 'Organisation', type: 'text', required: true },
+      { key: 'tag_id', label: 'Tag', type: 'tag', hint: 'Internship, Contract… Pick one, or make a new one with its colour' },
       { key: 'location', label: 'Location', type: 'text' },
       { key: 'mode', label: 'Mode', type: 'select', options: ['', 'onsite', 'remote', 'hybrid'] },
       { key: 'start', label: 'Start', type: 'month', required: true },
@@ -75,7 +80,15 @@ export const tables: TableDef[] = [
       { key: 'cover', label: 'Cover for Highlights (image or .mp4)', type: 'image' },
       { key: 'sort', label: 'Order', type: 'number' },
     ],
-    blank: () => ({ role: '', organisation: '', location: '', mode: 'onsite', start: '', end: null, bullets: [], featured: false, cover: null, sort: 0 }),
+    blank: () => ({ role: '', organisation: '', location: '', mode: 'onsite', start: '', end: null, bullets: [], tag_id: null, featured: false, cover: null, sort: 0 }),
+  },
+  {
+    table: 'tags', label: 'Tags', title: 'name', order: { col: 'name', asc: true }, swatch: 'color',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, hint: 'Shown on experiences, e.g. Internship' },
+      { key: 'color', label: 'Colour', type: 'color', required: true },
+    ],
+    blank: () => ({ name: '', color: '#ff6b2c' }),
   },
   {
     table: 'skills', label: 'Skills', title: 'name', sub: 'group', order: { col: 'sort', asc: true },

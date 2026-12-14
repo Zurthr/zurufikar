@@ -11,7 +11,7 @@ defineProps<{ item: Experience; current?: boolean }>()
     </div>
     <span class="entry-dot" :class="{ 'is-current': current }" aria-hidden="true" />
     <div class="entry-body">
-      <h3>{{ item.role }}</h3>
+      <h3 class="entry-role">{{ item.role }} <span v-if="item.tag" class="tag-chip" :style="{ '--tag': item.tag.color }">{{ item.tag.name }}</span></h3>
       <p class="entry-org">
         {{ item.organisation }}<template v-if="item.location"> · {{ item.location }}</template>
         <UiTag v-if="item.mode">{{ item.mode }}</UiTag>
@@ -32,6 +32,7 @@ defineProps<{ item: Experience; current?: boolean }>()
   padding-bottom: var(--s-5);
 }
 .entry-when { grid-column: 2; display: flex; gap: var(--s-3); flex-wrap: wrap; }
+.entry-role { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .entry-span { color: var(--c-line); }
 .entry-dot {
   grid-column: 1;

@@ -4,7 +4,7 @@
  * turns it into supabase/seed.sql. Lines marked CONFIRM need a check before going live.
  * Phone number deliberately left out.
  */
-import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill } from './types'
+import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill, Tag } from './types'
 
 export const profile: Profile = {
   name: 'Zur',
@@ -23,18 +23,28 @@ export const profile: Profile = {
 }
 
 let e = 0
-const exp = (x: Omit<Experience, 'id' | 'sort' | 'featured' | 'cover'> & Partial<Pick<Experience, 'featured' | 'cover'>>): Experience => ({ id: ++e, sort: e, featured: false, cover: null, ...x })
+// Tag ids follow this order (seed.sql restarts the id sequence)
+export const tags: Tag[] = [
+  { id: 1, name: 'Management trainee', color: '#ff6b2c' },
+  { id: 2, name: 'Contract', color: '#4fa3ff' },
+  { id: 3, name: 'Internship', color: '#3ecf8e' },
+  { id: 4, name: 'Part-time', color: '#f5c542' },
+  { id: 5, name: 'Organisation', color: '#b38cff' },
+]
+const TAG = { trainee: 1, contract: 2, intern: 3, partTime: 4, org: 5 } as const
+
+const exp = (x: Omit<Experience, 'id' | 'sort' | 'featured' | 'cover' | 'tag_id' | 'tag'> & Partial<Pick<Experience, 'featured' | 'cover' | 'tag_id'>>): Experience => ({ id: ++e, sort: e, featured: false, cover: null, tag_id: null, ...x })
 
 export const experiences: Experience[] = [
-  exp({ role: 'AI Ops and Data Engineer, management trainee', organisation: 'Huawei', location: 'Jakarta', mode: 'onsite', start: '2026-10', end: null, bullets: [] }),
-  exp({ role: 'Quality Assurance Engineer, contract', organisation: 'FWD Insurance SG', location: 'Singapore', mode: 'remote', start: '2026-08', end: '2026-10', bullets: [] }),
-  exp({ role: 'Software Engineer Intern', organisation: 'Turkish Aerospace', location: 'Ankara', mode: 'onsite', start: '2026-06', end: '2026-07', bullets: [] }), // CONFIRM: overlaps SKK Migas; what can be named
-  exp({ role: 'Software Engineer Intern', organisation: 'SKK Migas', location: 'Jakarta', mode: 'hybrid', start: '2026-03', end: '2026-07', bullets: ['Built a natural language interface for querying operational analytics.'] }), // CONFIRM: wording allowed
-  exp({ role: 'Lead Coordinator, data warehouse, BI and data mining', organisation: 'DASPRO Laboratory', location: 'Bandung', mode: 'onsite', start: '2025-03', end: '2026-07', bullets: ['Led the Data Mining practicum for over 900 students at Telkom University, coordinating with lecturers, laboratories and the dean of FRI.'] }),
-  exp({ role: 'Software Engineer Intern', organisation: 'Bank Indonesia', location: 'Jakarta', mode: 'onsite', start: '2025-07', end: '2025-09', bullets: ["Built the front office of Portal Data External as a Vue single-page app, in the Data and Innovation Department.", 'Earned extension offers and the best participant award at a design thinking event.'] }),
-  exp({ role: 'President', organisation: 'Student English Society, Telkom University', location: 'Bandung', mode: 'onsite', start: '2024-12', end: '2025-11', bullets: ['Led a full rebrand of the society and the build of its own website.'] }),
-  exp({ role: 'Talent Management Team Lead', organisation: 'AIESEC in NTU', location: 'Singapore', mode: 'onsite', start: '2024-08', end: '2025-01', bullets: ['Ran weekly local committee meetings and worked with outgoing exchange to reach 200+ NTU exchange participants.'] }),
-  exp({ role: 'IISMA Student Representative', organisation: 'NTU', location: 'Singapore', mode: 'onsite', start: '2024-03', end: '2025-01', bullets: ["Led the NTU IISMA awardees, coordinating with the ministry's IISMA office, GEM NTU and the Indonesian Embassy in Singapore."] }),
+  exp({ role: 'AI Ops and Data Engineer', tag_id: TAG.trainee, organisation: 'Huawei', location: 'Jakarta', mode: 'onsite', start: '2026-10', end: null, bullets: [] }),
+  exp({ role: 'Quality Assurance Engineer', tag_id: TAG.contract, organisation: 'FWD Insurance SG', location: 'Singapore', mode: 'remote', start: '2026-08', end: '2026-10', bullets: [] }),
+  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'Turkish Aerospace', location: 'Ankara', mode: 'onsite', start: '2026-06', end: '2026-07', bullets: [] }), // CONFIRM: overlaps SKK Migas; what can be named
+  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'SKK Migas', location: 'Jakarta', mode: 'hybrid', start: '2026-03', end: '2026-07', bullets: ['Built a natural language interface for querying operational analytics.'] }), // CONFIRM: wording allowed
+  exp({ role: 'Lead Coordinator, data warehouse, BI and data mining', tag_id: TAG.partTime, organisation: 'DASPRO Laboratory', location: 'Bandung', mode: 'onsite', start: '2025-03', end: '2026-07', bullets: ['Led the Data Mining practicum for over 900 students at Telkom University, coordinating with lecturers, laboratories and the dean of FRI.'] }),
+  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'Bank Indonesia', location: 'Jakarta', mode: 'onsite', start: '2025-07', end: '2025-09', bullets: ["Built the front office of Portal Data External as a Vue single-page app, in the Data and Innovation Department.", 'Earned extension offers and the best participant award at a design thinking event.'] }),
+  exp({ role: 'President', tag_id: TAG.org, organisation: 'Student English Society, Telkom University', location: 'Bandung', mode: 'onsite', start: '2024-12', end: '2025-11', bullets: ['Led a full rebrand of the society and the build of its own website.'] }),
+  exp({ role: 'Talent Management Team Lead', tag_id: TAG.org, organisation: 'AIESEC in NTU', location: 'Singapore', mode: 'onsite', start: '2024-08', end: '2025-01', bullets: ['Ran weekly local committee meetings and worked with outgoing exchange to reach 200+ NTU exchange participants.'] }),
+  exp({ role: 'IISMA Student Representative', tag_id: TAG.org, organisation: 'NTU', location: 'Singapore', mode: 'onsite', start: '2024-03', end: '2025-01', bullets: ["Led the NTU IISMA awardees, coordinating with the ministry's IISMA office, GEM NTU and the Indonesian Embassy in Singapore."] }),
 ]
 
 let p = 0

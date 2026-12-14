@@ -19,9 +19,10 @@ const insert = (table, rows, omit = ['id']) => {
 }
 
 let out = '-- Generated from shared/seed.ts. Safe to re-run: it clears content tables first.\n'
-out += 'truncate public.experiences, public.projects, public.posts, public.skills, public.certifications, public.recommendations restart identity;\ndelete from public.profile;\n\n'
+out += 'truncate public.tags, public.experiences, public.projects, public.posts, public.skills, public.certifications, public.recommendations restart identity;\ndelete from public.profile;\n\n'
 out += insert('profile', [{ id: 1, ...seed.profile }], [])
-out += insert('experiences', seed.experiences)
+out += insert('tags', seed.tags)
+out += insert('experiences', seed.experiences, ['id', 'tag'])
 out += insert('projects', seed.projects)
 out += insert('posts', seed.posts)
 out += insert('skills', seed.skills)

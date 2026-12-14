@@ -17,6 +17,13 @@ export interface Profile {
 
 export type WorkMode = 'onsite' | 'remote' | 'hybrid'
 
+/** A coloured label for an experience: Internship, Contract, Management trainee… */
+export interface Tag {
+  id: number
+  name: string
+  color: string // #rrggbb
+}
+
 export interface Experience {
   id: number
   role: string
@@ -26,6 +33,8 @@ export interface Experience {
   start: string // YYYY-MM
   end: string | null // YYYY-MM, null = present
   bullets: string[]
+  tag_id: number | null
+  tag?: Tag | null // filled in by the server from tag_id
   featured: boolean // shown in the Highlights showcase
   cover: string | null // optional image or .mp4 for the showcase
   sort: number

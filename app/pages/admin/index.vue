@@ -164,7 +164,11 @@ async function flip(r: Record<string, unknown>) {
                     @change="flip(r)"
                   >
                 </td>
-                <td><button class="link" @click="editing = r">{{ r[active.title] }}</button></td>
+                <td>
+                  <span v-if="active.swatch" class="tag-chip" :style="{ '--tag': String(r[active.swatch]) }">{{ r[active.title] }}</span>
+                  <button v-else class="link" @click="editing = r">{{ r[active.title] }}</button>
+                  <button v-if="active.swatch" class="link edit-sm" @click="editing = r">Edit</button>
+                </td>
                 <td class="muted">{{ active.sub ? r[active.sub] : '' }}</td>
                 <td class="right"><button class="link danger" @click="remove(r)">Delete</button></td>
               </tr>
@@ -206,6 +210,7 @@ async function flip(r: Record<string, unknown>) {
 .muted { color: var(--c-muted); }
 .right { text-align: right; }
 .list th { padding: var(--s-2); border-bottom: var(--b-line); font-family: var(--f-mono); font-size: var(--t-xs); font-weight: 400; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; }
+.edit-sm { margin-left: var(--s-3); font-size: var(--t-xs); }
 .tog { width: 1%; white-space: nowrap; }
 .tog input { width: 1rem; height: 1rem; accent-color: var(--c-accent); cursor: pointer; }
 .tog input:disabled { cursor: not-allowed; opacity: 0.4; }

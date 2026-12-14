@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Highlight } from '~/utils/highlights'
 const props = defineProps<{ item: Highlight; n: number }>()
 const fig = computed(() => `FIG. ${pad2(props.n)}`)
 </script>

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill } from '~~/shared/types'
+import type { Certification, Experience, Tag, Post, Profile, Project, Recommendation, Skill } from '~~/shared/types'
 import * as seed from '~~/shared/seed'
 
 let client: SupabaseClient | null | undefined
@@ -68,9 +68,18 @@ export async function getProfile(): Promise<Profile> {
   }, seed.profile)
 }
 
+export async function getTags(): Promise<Tag[]> {
+  if (usingSeed()) return seed.tags
+  return rows<Tag>('tags', 'name', true, seed.tags)
+}
+
+/** Experiences with their tag (name and colour) attached. */
 export async function getExperiences(): Promise<Experience[]> {
-  if (usingSeed()) return seed.experiences
-  return rows<Experience>('experiences', 'start', false, seed.experiences)
+  const [list, tags] = usingSeed()
+    ? [seed.experiences, seed.tags]
+    : await Promise.all([rows<Experience>('experiences', 'start', false, seed.experiences), getTags()])
+  const byId = new Map(tags.map((t) => [t.id, t]))
+  return list.map((e) => ({ ...e, tag: e.tag_id ? byId.get(e.tag_id) ?? null : null }))
 }
 
 export async function getProjects(): Promise<Project[]> {

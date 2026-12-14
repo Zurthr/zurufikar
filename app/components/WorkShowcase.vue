@@ -5,6 +5,7 @@
  * (no wheel hijacking), so keyboard, trackpad and screen readers keep working.
  * On narrow screens every project is shown in full, stacked.
  */
+import type { Highlight } from '~/utils/highlights'
 const props = defineProps<{ items: Highlight[] }>()
 
 const n = computed(() => props.items.length)
@@ -76,7 +77,7 @@ const current = computed(() => props.items[active.value]!)
           <li v-for="(p, i) in items" :key="p.key" class="step" :class="{ 'is-active': i === active }">
             <!-- three lines: eyebrow (Experience or Project), title, short description -->
             <button class="step-btn" :aria-current="i === active ? 'step' : undefined" @click="go(i)">
-              <span class="step-eyebrow label"><span class="step-num">{{ pad2(i + 1) }}</span> {{ p.kind === 'experience' ? 'Experience' : 'Project' }}</span>
+              <span class="step-eyebrow label"><span class="step-num">{{ pad2(i + 1) }}</span> {{ p.kind === 'experience' ? 'Experience' : 'Project' }}<span v-if="p.tag" class="tag-chip step-tag" :style="{ '--tag': p.tag.color }">{{ p.tag.name }}</span></span>
               <span class="step-title display">{{ p.title }}</span>
             </button>
             <p class="step-sum">{{ p.summary }}</p>
@@ -181,7 +182,8 @@ const current = computed(() => props.items[active.value]!)
   .step-btn { display: flex; cursor: pointer; color: inherit; }
   .step-btn:hover .step-title { color: var(--c-accent); }
   .step.is-active .step-num { color: var(--c-accent); }
-  .step-eyebrow { display: flex; gap: var(--s-2); color: var(--c-muted); }
+  .step-eyebrow { display: flex; align-items: center; gap: var(--s-2); color: var(--c-muted); }
+  .step-tag { line-height: 1.3rem; text-transform: none; letter-spacing: 0; }
   /* titles are meant to be a word or two */
   .step-btn { max-width: 100%; }
   .step-title { max-width: 100%; overflow: hidden; font-size: var(--t-2xl); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; /* one line; longer titles trail off */ transition: color var(--d-fast) var(--ease); }

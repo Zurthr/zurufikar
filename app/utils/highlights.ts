@@ -12,6 +12,7 @@ export interface Highlight {
   href: string
   more: string // link text
   date: string // YYYY-MM, for ordering (newest first)
+  tag?: { name: string; color: string } | null
 }
 
 export const MAX_HIGHLIGHTS = 5
@@ -50,6 +51,7 @@ export function fromExperience(e: Experience): Highlight {
     ].filter((f) => f.value),
     stack: [],
     href: `/experience#exp-${e.id}`,
+    tag: e.tag ?? null,
     more: 'See the experience →',
     date: e.end ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
   }
