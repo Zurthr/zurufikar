@@ -9,7 +9,7 @@ import type { Certification, Experience, Post, Profile, Project, Recommendation,
 export const profile: Profile = {
   theme: '1.0',
   name: 'Zur',
-  headline: 'Looking to [optimize|automate|untangle|ship|scale] [complex solutions|repetitive workflows|messy data|smart AI products|data pipelines] with [simple work].',
+  headline: 'I handle [optimizing|automating|untangling|shipping|scaling] [complex solutions|repetitive workflows|messy data|smart AI products|data pipelines] with [ease|quick work|zero fuss|speed|ease].',
   role: 'AI Ops and Data Engineer', // CONFIRM: CV says Software Engineer
   location: 'Jakarta, Indonesia',
   minecraft_line: 'Zur builds wonders in Minecraft, though his main craft lies in real life solutions.',

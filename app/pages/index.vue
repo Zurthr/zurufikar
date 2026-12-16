@@ -65,11 +65,11 @@ const logos = ([
   ['BI', 'Bank Indonesia', 'wide', 1.25],
   ['Bangkit', 'Bangkit Academy', 'wide', 1.2],
   ['NTU', 'NTU Singapore', 'wide', 1.35],
-  ['NUSC', 'NUS College', 'wide'],
+  ['NUSC.png', 'NUS College', 'wide', 1.35],
   ['SKKMigas', 'SKK Migas', 'mark'],
   ['TUSAS', 'Turkish Aerospace', 'mark'],
   ['IISMA', 'IISMA', 'mark'],
-] as [string, string, 'wide' | 'mark', number?][]).map(([n, alt, shape, scale]) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt, shape, scale }))
+] as [string, string, 'wide' | 'mark', number?][]).map(([n, alt, shape, scale]) => ({ src: `/Assets/Icons/Marquee/${n.includes('.') ? n : `${n}.svg`}`, alt, shape, scale }))
 
 const sections: ZoneSection[] = [
   { id: 'work', nav: 'Highlights', short: 'High.', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
