@@ -30,6 +30,8 @@ const runner = ref(0) // px from the lane's left
 const running = ref(false)
 const dir = ref(1) // 1 running right, -1 running left
 const frame = ref(0)
+/** Which strip of the sheet plays: running, the peace-sign idle, or the hand opening/closing between them. */
+const mode = ref<'run' | 'idle' | 'open' | 'close'>('idle')
 const tilt = ref(0) // deg; leans forward as soon as he isn't chasing a target
 const got = ref<boolean[]>([])
 
@@ -64,6 +66,25 @@ let reduced = false
 let u = -1 // bar-space position (-1 until the first frame places him)
 let vel = 0 // bar-space units per second
 const RUN_FRAMES = 8, RUN_STEP = 0.08, IDLE_FRAMES = 6, IDLE_STEP = 0.16
+const OPEN_FRAMES = 4, CLOSE_FRAMES = 2, HAND_STEP = 0.07 // row 2: fist -> peace sign, then back
+/**
+ * Wink star: pops up in front of his face as the hand opens into the peace sign, tilts
+ * back and forth and drops away. A 9px five-point pixel star, rows of '#' (body) and 'o' (shine).
+ */
+const WINK_ROWS = ['....#....', '....#....', '...###...', '####o####', '.###oo##.', '..##o##..', '..#####..', '.##...##.', '.#.....#.']
+const winkPath = (ch: string) => WINK_ROWS.flatMap((row, y) => [...row.matchAll(new RegExp(`${ch === 'o' ? 'o' : '[#o]'}+`, 'g'))]
+  .map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')
+const WINK_BODY = winkPath('#'), WINK_SHINE = winkPath('o')
+const WINK_LIFE = 1000 // ms, matches the wink keyframes
+const wink = ref(0) // bumps on every opening so the star restarts its animation
+const winkOn = ref(false)
+let winkTimer: ReturnType<typeof setTimeout> | undefined
+function popWink() {
+  wink.value++
+  winkOn.value = true
+  clearTimeout(winkTimer)
+  winkTimer = setTimeout(() => { winkOn.value = false }, WINK_LIFE)
+}
 /** Pixel start of each stretch's run (just past its icon), plus where the last one ends. */
 function anchors(rects: DOMRect[], left: number) {
   const a = rects.map((r) => r.left - left + 10)
@@ -116,12 +137,28 @@ function tick(t: number) {
   // leans forward when standing, straight while running; straightens fast, leans in gently
   const want = running.value ? 0 : -6
   tilt.value = reduced ? want : tilt.value + (want - tilt.value) * (1 - Math.exp(-dt * (want ? 6 : 14)))
-  // sprite sheet: row 0 is the run (8 frames), row 1 the idle (6 frames, 160ms);
-  // the run cycle speeds up with him so his feet keep pace with the ground
-  if (running.value !== wasRunning) { wasRunning = running.value; frame.value %= running.value ? RUN_FRAMES : IDLE_FRAMES }
+  // sprite sheet: row 0 is the run (8 frames), row 1 the peace-sign idle (6 frames, 160ms),
+  // row 2 the fist opening into the peace sign (4 frames) and closing again (2), 70ms each.
+  // Stopping opens the hand, then idles; starting closes it first (unless it never opened).
+  // The run cycle speeds up with him so his feet keep pace with the ground.
+  if (running.value !== wasRunning) {
+    wasRunning = running.value
+    if (reduced) mode.value = running.value ? 'run' : 'idle'
+    else if (running.value) mode.value = mode.value === 'idle' ? 'close' : 'run'
+    else { mode.value = 'open'; popWink() }
+    frame.value = 0
+    stepAcc = 0
+  }
   stepAcc += dt
-  const step = running.value ? RUN_STEP * Math.min(1.6, Math.max(0.65, 260 / Math.max(1, pxSpeed))) : IDLE_STEP
-  if (!reduced && stepAcc >= step) { stepAcc = Math.min(stepAcc - step, step); frame.value = (frame.value + 1) % (running.value ? RUN_FRAMES : IDLE_FRAMES) }
+  const step = mode.value === 'run' ? RUN_STEP * Math.min(1.6, Math.max(0.65, 260 / Math.max(1, pxSpeed)))
+    : mode.value === 'idle' ? IDLE_STEP : HAND_STEP
+  if (!reduced && stepAcc >= step) {
+    stepAcc = Math.min(stepAcc - step, step)
+    const next = frame.value + 1
+    if (mode.value === 'open' && next >= OPEN_FRAMES) { mode.value = 'idle'; frame.value = 0 }
+    else if (mode.value === 'close' && next >= CLOSE_FRAMES) { mode.value = 'run'; frame.value = 0 }
+    else frame.value = next % (mode.value === 'run' ? RUN_FRAMES : mode.value === 'idle' ? IDLE_FRAMES : 99)
+  }
   // an icon is grabbed once he reaches it; running back past it puts it back
   rects.forEach((r, k) => { got.value[k] = runner.value >= r.left - left + 6 })
   // runway: light the blocks he steps on (and pop their sparkles)
@@ -237,6 +274,12 @@ function trailColor(k: number) {
 const trailOpacity = (k: number) => 1 - 0.6 * smooth(Math.min(1, k / TRAIL))
 /** Sprite frame size in px: the 128px art at ~0.4x, so he stands about 42px tall. */
 const FR = 52
+/** Background offset of the current frame in the sheet (column, row) for the current mode. */
+const spritePos = computed(() => {
+  const [row, col] = mode.value === 'run' ? [0, frame.value] : mode.value === 'idle' ? [1, frame.value]
+    : mode.value === 'open' ? [2, frame.value] : [2, OPEN_FRAMES + frame.value]
+  return `${-col * FR}px ${-row * FR}px`
+})
 
 let mraf = 0
 const onScroll = () => { if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; sectionProgress() }) }
@@ -314,7 +357,12 @@ onBeforeUnmount(() => {
 
       <!-- Zur on the ground line: the sprite faces left, so running right flips him -->
       <div class="runner" :style="{ transform: `translateX(${runner}px) scaleX(${-dir})` }" aria-hidden="true">
-        <span class="r-zur" :style="{ backgroundPosition: `${-frame * FR}px ${running ? 0 : -FR}px`, transform: `rotate(${tilt}deg)` }" />
+        <span class="r-zur" :style="{ backgroundPosition: spritePos, transform: `rotate(${tilt}deg)` }" />
+        <!-- wink star in front of his face as the peace sign comes up -->
+        <svg v-if="winkOn" :key="wink" class="wink" viewBox="0 0 9 9" width="9" height="9" shape-rendering="crispEdges">
+          <path :d="WINK_BODY" fill="#ffc94e" />
+          <path :d="WINK_SHINE" fill="#fff3c4" />
+        </svg>
       </div>
     </nav>
   </div>
@@ -403,6 +451,20 @@ onBeforeUnmount(() => {
   85% { opacity: 0.8; }
   100% { transform: translate(var(--drift), calc(var(--rise) * -1)); opacity: 0; }
 }
+/* wink star: pops at his face, then is thrown forward (the sprite faces left, so forward is
+   -x; the runner is mirrored with him, so it always flies the way he faces). It arcs up a
+   little and falls, rocking as it goes, and fades out */
+.wink { position: absolute; left: 13px; top: 7px; max-width: none; pointer-events: none; transform-origin: 50% 50%;
+  animation: wink 1s linear forwards; }
+@keyframes wink {
+  0% { transform: translate(0, 0) scale(0) rotate(-35deg); opacity: 1; animation-timing-function: ease-out; }
+  14% { transform: translate(-1px, -1px) scale(1.3) rotate(12deg); animation-timing-function: ease-out; }
+  24% { transform: translate(-2px, -2px) scale(1) rotate(-6deg); animation-timing-function: ease-out; }
+  42% { transform: translate(-8px, -5px) rotate(-18deg); animation-timing-function: ease-in; }
+  62% { transform: translate(-14px, -3px) rotate(10deg); animation-timing-function: ease-in; opacity: 1; }
+  82% { transform: translate(-19px, 5px) rotate(-12deg); animation-timing-function: ease-in; opacity: 0.8; }
+  100% { transform: translate(-23px, 16px) rotate(6deg); opacity: 0; }
+}
 /* kicked up as he passes: up 2px, settling at 1px */
 .lit.kick { animation: kick 0.3s steps(3) forwards; }
 @keyframes kick { 0% { transform: none; } 40% { transform: translateY(-2px); } 100% { transform: translateY(-1px); } }
@@ -414,7 +476,7 @@ onBeforeUnmount(() => {
 .r-zur {
   position: absolute; top: 0; left: 0; width: 52px; height: 52px;
   background: url('/Assets/Sprites/zur-run.png') no-repeat;
-  background-size: 416px 104px; /* 1024 x 256 sheet at 52/128 */
+  background-size: 416px 156px; /* 1024 x 384 sheet at 52/128 */
   /* tilt (set every frame from the script) pivots on his feet; the sprite faces left and
      the runner is mirrored when facing right, so the forward lean turns with him */
   transform-origin: 50% 100%;
@@ -427,6 +489,6 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .stop, .r-zur { transition: none; }
   .stop.got .stop-icon, .lit.kick, .spark { animation: none; }
-  .spark { display: none; }
+  .spark, .wink { display: none; }
 }
 </style>

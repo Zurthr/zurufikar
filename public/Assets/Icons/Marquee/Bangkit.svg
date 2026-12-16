@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -0.5 97.5 22">
+  <!-- Bangkit: four quarter-ring tiles and the wordmark, redrawn for a dark page -->
+  <g fill="#ed1c24">
+    <path d="M0 0A10 10 0 0 1 10 10H5.3A4.7 4.7 0 0 0 0 5.3Z"/>
+    <path d="M11 0A10 10 0 0 1 21 10H16.3A4.7 4.7 0 0 0 11 5.3Z"/>
+    <path d="M0 11A10 10 0 0 1 10 21H5.3A4.7 4.7 0 0 0 0 16.3Z"/>
+    <path d="M11 11A10 10 0 0 1 21 21H16.3A4.7 4.7 0 0 0 11 16.3Z"/>
+  </g>
+  <text x="27" y="17" fill="#ffffff" font-family="'Century Gothic', Futura, 'Avenir Next', 'Segoe UI', sans-serif" font-size="18.5" letter-spacing="0.4">bangkit</text>
+</svg>

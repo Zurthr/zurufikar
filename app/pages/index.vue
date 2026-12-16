@@ -54,13 +54,22 @@ const roles = [
   { name: 'Data Engineer' },
   { name: 'Business Analyst' },
 ]
-const route = useRoute()
-const heroMode = ref<'a' | 'b' | 'c'>((['a', 'b', 'c'].includes(String(route.query.hero)) ? route.query.hero : 'a') as 'a')
-const isDev = import.meta.dev
 
-const logos = [
-  'BI', 'IISMA', 'IISMASG', 'DASPRO', 'AIESECNTU', 'SES', 'Archipel', 'AIESECBdg', 'Cybersec', 'EDM',
-].map((n) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt: n }))
+/* the big names only; files live in public/Assets/Icons/Marquee/.
+   'wide' are wordmarks, 'mark' are compact emblems: each slot only swaps
+   within its own kind, so the row keeps its shape. scale enlarges a logo
+   whose drawing leaves a lot of room around its name */
+const logos = ([
+  ['Huawei', 'Huawei', 'wide'],
+  ['Telkomsel', 'Telkomsel', 'wide'],
+  ['BI', 'Bank Indonesia', 'wide', 1.25],
+  ['Bangkit', 'Bangkit Academy', 'wide', 1.2],
+  ['NTU', 'NTU Singapore', 'wide', 1.35],
+  ['NUSC', 'NUS College', 'wide'],
+  ['SKKMigas', 'SKK Migas', 'mark'],
+  ['TUSAS', 'Turkish Aerospace', 'mark'],
+  ['IISMA', 'IISMA', 'mark'],
+] as [string, string, 'wide' | 'mark', number?][]).map(([n, alt, shape, scale]) => ({ src: `/Assets/Icons/Marquee/${n}.svg`, alt, shape, scale }))
 
 const sections: ZoneSection[] = [
   { id: 'work', nav: 'Highlights', short: 'High.', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
@@ -78,14 +87,8 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
 <template>
   <div>
-    <!-- Hero: three layouts to compare (dev switch, bottom right; or ?hero=a|b|c) -->
-    <nav v-if="isDev" class="hero-switch" aria-label="Hero version (dev only)">
-      <span class="label">Hero:</span>
-      <button v-for="m in (['a', 'b', 'c'] as const)" :key="m" type="button" :class="{ on: heroMode === m }" @click="heroMode = m">{{ m.toUpperCase() }}</button>
-    </nav>
-
-    <!-- A: headline beside the logo tiles, roles underneath -->
-    <section v-if="heroMode === 'a'" class="hero hero-a" aria-labelledby="hero-title">
+    <!-- Hero: headline, buttons and logos beside the art; roles underneath -->
+    <section class="hero hero-a" aria-labelledby="hero-title">
       <div class="wrap hero-a-top">
         <div class="hero-copy">
           <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
@@ -94,47 +97,14 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             <UiButton to="#work">See the work</UiButton>
             <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
           </div>
+          <div class="hero-logos">
+            <p class="label">Where I've been</p>
+            <HeroLogos :logos="logos" />
+          </div>
         </div>
-        <div class="hero-logos">
-          <p class="label">Where I've been</p>
-          <HeroLogos :logos="logos" />
-        </div>
+        <HeroArt :items="highlights" :name="profile.name" />
       </div>
       <RolesMarquee class="hero-roles" :roles="roles" />
-    </section>
-
-    <!-- B: the roles fill the screen, the headline sits on top -->
-    <section v-else-if="heroMode === 'b'" class="hero hero-b" aria-labelledby="hero-title">
-      <RolesMarquee class="hero-b-roles" :roles="roles" :rows="5" size="clamp(2.75rem, 8.5vw, 7.5rem)" :speed="60" />
-      <div class="hero-b-card">
-        <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
-        <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
-        <div class="hero-cta">
-          <UiButton to="#work">See the work</UiButton>
-          <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
-        </div>
-      </div>
-    </section>
-
-    <!-- C: headline full width, roles underneath -->
-    <section v-else class="hero hero-c" aria-labelledby="hero-title">
-      <div class="wrap hero-c-top">
-        <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
-        <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
-        <div class="hero-cta">
-          <UiButton to="#work">See the work</UiButton>
-          <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
-        </div>
-      </div>
-      <RolesMarquee class="hero-roles" :roles="roles" />
-    </section>
-
-    <!-- B and C: the logo tiles get a row of their own -->
-    <section v-if="heroMode !== 'a'" class="been" aria-labelledby="been-title">
-      <div class="wrap been-inner">
-        <h2 id="been-title" class="label">Where I've been</h2>
-        <HeroLogos :logos="logos" layout="row" />
-      </div>
     </section>
 
     <!-- Sticky content zone: sidebar + title bar + background that fades in -->
@@ -295,43 +265,14 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 .hero-roles { border-block: var(--b-line); background: var(--c-bg-deep); padding-block: var(--s-3); }
 
 /* A */
-.hero-a { display: grid; align-content: space-between; gap: var(--s-6); padding-top: var(--s-7); overflow: hidden; }
+.hero-a { display: grid; align-content: space-between; gap: var(--s-6); padding-top: calc(var(--s-7) - 16px); overflow: hidden; }
 .hero-a-top { display: grid; gap: var(--s-6); align-items: center; }
-.hero-logos { display: grid; gap: var(--s-2); width: 100%; max-width: 26rem; margin-inline: auto; }
+.hero-logos { display: grid; gap: var(--s-2); margin-top: var(--s-6); }
 @media (min-width: 60rem) {
   .hero-a { min-height: calc(100vh - var(--nav-h)); }
-  .hero-a-top { grid-template-columns: 1.3fr 1fr; }
+  .hero-a-top { grid-template-columns: 1.25fr 1fr; }
 }
 
-/* B */
-.hero-b { position: relative; display: grid; place-items: center; overflow: hidden; min-height: calc(100vh - var(--nav-h)); }
-.hero-b-roles { position: absolute; inset: 0; display: grid; align-content: space-evenly; opacity: 0.55; }
-.hero-b-card {
-  position: relative;
-  max-width: min(46rem, calc(100% - 2 * var(--s-4)));
-  padding: var(--s-6);
-  background: color-mix(in srgb, var(--c-bg) 88%, transparent);
-  border: 2px solid var(--c-line);
-  box-shadow: 6px 6px 0 #000;
-  backdrop-filter: blur(3px);
-}
-
-/* C */
-.hero-c { display: grid; align-content: center; gap: var(--s-7); padding-top: var(--s-7); overflow: hidden; }
-.hero-c-top { max-width: 60rem; }
-@media (min-width: 60rem) { .hero-c { min-height: calc(80vh - var(--nav-h)); } }
-
-/* dev switch */
-.hero-switch { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 50; display: flex; align-items: center; gap: var(--s-1); padding: var(--s-2); background: var(--c-bg-deep); border: 2px solid var(--c-accent); box-shadow: 4px 4px 0 #000; }
-.hero-switch .label { margin-right: var(--s-1); color: var(--c-muted); }
-.hero-switch button { padding: 2px var(--s-2); font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-text); background: var(--c-card); border: 1px solid var(--c-line); cursor: pointer; }
-.hero-switch button.on { color: var(--c-on-accent); background: var(--c-accent); border-color: var(--c-accent); }
-
-/* Logos */
-.been { border-top: var(--b-line); border-bottom: var(--b-line); background: var(--c-bg-deep); }
-.been-inner { display: grid; gap: var(--s-3); padding-block: var(--s-5); }
-@media (min-width: 52rem) { .been-inner { grid-template-columns: 10rem 1fr; align-items: center; } }
-.been h2 { font-weight: 400; }
 /* Sticky content zone */
 .zone { position: relative; border-top: var(--b-line); }
 .zone-bg {

@@ -1,40 +1,65 @@
 <script setup lang="ts">
 /**
- * "Where I've been" as a fixed set of four logo tiles. Every few seconds one
- * tile corrupts (pixel blocks, colour split, slice jitter) and comes back as
- * the next logo not already on screen.
+ * "Where I've been" as four bare logos. Every few seconds one corrupts
+ * (colour split, slice jitter, a skip) and comes back as the next logo
+ * not already on screen.
  */
 const props = withDefaults(defineProps<{
-  logos: { src: string; alt: string }[]
-  /** 'grid' is 2x2, 'row' is 1x4 (2x2 on phones) */
-  layout?: 'grid' | 'row'
+  logos: { src: string; alt: string; shape: 'wide' | 'mark'; scale?: number }[]
+  /** the shape each slot holds, left to right */
+  slots?: ('wide' | 'mark')[]
   every?: number
-}>(), { layout: 'grid', every: 2400 })
+}>(), { slots: () => ['wide', 'wide', 'wide', 'mark'], every: 2400 })
 
-const N = 4
-const shown = ref<number[]>(props.logos.slice(0, N).map((_, i) => i))
+const pool = (shape: 'wide' | 'mark') => props.logos.map((l, i) => (l.shape === shape ? i : -1)).filter((i) => i >= 0)
+/* fill the slots in order from each pool */
+const shown = ref<number[]>((() => {
+  const used: number[] = []
+  return props.slots.map((sh) => {
+    const pick = pool(sh).find((i) => !used.includes(i)) ?? -1
+    used.push(pick)
+    return pick
+  })
+})())
 const corrupting = ref(-1)
-let next = N % Math.max(props.logos.length, 1)
 let slot = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 let swap: ReturnType<typeof setTimeout> | undefined
 
+/** the next logo of this slot's shape that isn't on screen, if any */
+function nextFor(s: number) {
+  const p = pool(props.slots[s]!)
+  const at = p.indexOf(shown.value[s]!)
+  for (let k = 1; k <= p.length; k++) {
+    const c = p[(at + k) % p.length]!
+    if (!shown.value.includes(c)) return c
+  }
+  return -1
+}
 function tick() {
-  if (props.logos.length > N && !document.hidden) {
+  if (!document.hidden) {
+    // skip slots whose shape has nothing spare to swap in
+    for (let tries = 0; tries < props.slots.length && nextFor(slot) < 0; tries++) slot = (slot + 1) % props.slots.length
     const s = slot
-    corrupting.value = s
-    // swap halfway through the glitch, while the tile is unreadable
-    swap = setTimeout(() => {
-      while (shown.value.includes(next)) next = (next + 1) % props.logos.length
-      shown.value[s] = next
-      next = (next + 1) % props.logos.length
-    }, 260)
-    setTimeout(() => { if (corrupting.value === s) corrupting.value = -1 }, 560)
-    slot = (slot + 1) % N
+    const n = nextFor(s)
+    if (n >= 0) {
+      corrupting.value = s
+      // swap halfway through the glitch, while the logo is unreadable
+      swap = setTimeout(() => { shown.value[s] = n }, 260)
+      setTimeout(() => { if (corrupting.value === s) corrupting.value = -1 }, 560)
+    }
+    slot = (slot + 1) % props.slots.length
   }
   timer = setTimeout(tick, props.every)
 }
+/* a logo file that isn't there yet shows its name instead */
+const missing = ref(new Set<string>())
+const listEl = ref<HTMLElement | null>(null)
+function checkImages() {
+  listEl.value?.querySelectorAll('img').forEach((i) => { if (i.complete && !i.naturalWidth) missing.value.add(i.getAttribute('src')!) })
+}
 onMounted(() => {
+  checkImages()
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   timer = setTimeout(tick, props.every)
 })
@@ -42,76 +67,42 @@ onBeforeUnmount(() => { clearTimeout(timer); clearTimeout(swap) })
 </script>
 
 <template>
-  <ul class="logos" :class="layout" aria-label="Where I've been">
-    <li v-for="(li, s) in shown" :key="s" class="tile" :class="{ corrupt: corrupting === s }">
-      <span class="idx" aria-hidden="true">{{ String(s + 1).padStart(2, '0') }}</span>
-      <img :src="logos[li]!.src" :alt="logos[li]!.alt" loading="lazy">
-      <span class="noise" aria-hidden="true" />
+  <ul ref="listEl" class="logos" aria-label="Where I've been">
+    <li v-for="(li, s) in shown" v-show="li >= 0" :key="s" :class="[slots[s], { corrupt: corrupting === s }]">
+      <span v-if="missing.has(logos[li]!.src)" class="name">{{ logos[li]!.alt }}</span>
+      <img v-else :src="logos[li]!.src" :alt="logos[li]!.alt" :style="logos[li]!.scale ? { height: `calc(var(--h) * ${logos[li]!.scale})` } : undefined" @error="missing.add(logos[li]!.src)">
     </li>
   </ul>
 </template>
 
 <style scoped>
-.logos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.grid { grid-template-columns: repeat(2, 1fr); }
-.row { grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 52rem) { .row { grid-template-columns: repeat(4, 1fr); } }
-
-.tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  overflow: hidden;
-  background:
-    conic-gradient(from 270deg at 2px 2px, var(--c-line) 90deg, transparent 0) 0 0 / 12px 12px,
-    var(--c-bg-deep);
-  border: 2px solid var(--c-line);
-  box-shadow: 4px 4px 0 #000;
-}
-.row .tile { aspect-ratio: 16 / 9; }
-.idx { position: absolute; top: var(--s-2); left: var(--s-2); font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted); }
-.tile img {
-  width: 58%;
-  height: 46%;
+/* fixed slots, each sized for its shape, so a swap never nudges its
+   neighbours; every logo is one flat light colour so they read as a set */
+.logos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.logos li { display: flex; align-items: center; justify-content: center; min-width: 0; height: 27px; } /* emblems run taller (--h) to match the wordmarks' weight */
+.logos li.wide { --h: 20px; width: 7.5rem; }
+.logos li.mark { --h: 27px; width: 3rem; }
+.logos img {
+  height: var(--h);
+  width: auto;
+  max-width: 100%; /* never wider than its slot */
   object-fit: contain;
-  filter: grayscale(1) brightness(1.5) contrast(0.9);
-  opacity: 0.8;
+  filter: brightness(0) invert(1);
+  opacity: 0.6;
   transition: filter var(--d-fast), opacity var(--d-fast);
 }
-.tile:hover img { filter: none; opacity: 1; }
-
-/* the corruption: blocks of noise, a colour split and sliced jitter, in hard steps */
-.noise { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.corrupt { border-color: var(--c-accent); }
-.corrupt img { animation: corrupt-img 0.56s steps(1) both; }
-.corrupt .noise {
-  animation: corrupt-noise 0.56s steps(1) both;
-  background:
-    linear-gradient(var(--c-accent) 0 0) 12% 20% / 18% 10% no-repeat,
-    linear-gradient(#fff 0 0) 70% 14% / 10% 6% no-repeat,
-    linear-gradient(#000 0 0) 30% 52% / 40% 12% no-repeat,
-    linear-gradient(var(--c-accent) 0 0) 82% 66% / 14% 14% no-repeat,
-    linear-gradient(#7fd4ff 0 0) 8% 78% / 22% 6% no-repeat,
-    linear-gradient(#fff 0 0) 48% 86% / 8% 8% no-repeat,
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.5) 0 2px, transparent 2px 4px);
-}
-@keyframes corrupt-img {
-  0% { transform: translateX(0); clip-path: inset(0); filter: none; opacity: 1; }
-  15% { transform: translateX(-6px); clip-path: inset(20% 0 45% 0); filter: drop-shadow(3px 0 0 #ff2d6f) drop-shadow(-3px 0 0 #2de1ff); }
-  30% { transform: translateX(5px); clip-path: inset(55% 0 10% 0); filter: drop-shadow(-4px 0 0 #ff2d6f) drop-shadow(4px 0 0 #2de1ff); }
-  45% { transform: translateX(0); clip-path: inset(0 0 100% 0); opacity: 0; }
-  60% { transform: translateX(4px); clip-path: inset(35% 0 30% 0); opacity: 1; filter: drop-shadow(3px 0 0 #2de1ff); }
+.logos li:hover img { opacity: 1; }
+.name { font-family: var(--f-display); font-size: 1.15rem; line-height: 20px; color: var(--c-muted); white-space: nowrap; }
+.corrupt .name { animation: corrupt 0.56s steps(1) both; }
+.corrupt img { animation: corrupt 0.56s steps(1) both; }
+@keyframes corrupt {
+  0% { transform: translateX(0); clip-path: inset(0); opacity: 1; }
+  15% { transform: translateX(-6px); clip-path: inset(20% 0 45% 0); filter: brightness(0) invert(1) drop-shadow(3px 0 0 #ff2d6f) drop-shadow(-3px 0 0 #2de1ff); }
+  30% { transform: translateX(5px) skewX(-12deg); clip-path: inset(55% 0 10% 0); filter: brightness(0) invert(1) drop-shadow(-4px 0 0 #ff2d6f) drop-shadow(4px 0 0 #2de1ff); }
+  45% { clip-path: inset(0 0 100% 0); opacity: 0; }
+  60% { transform: translateX(4px); clip-path: inset(35% 0 30% 0); opacity: 1; filter: brightness(0) invert(1) drop-shadow(3px 0 0 #2de1ff); }
   78% { transform: translateX(-3px); clip-path: inset(0 0 50% 0); }
-  100% { transform: translateX(0); clip-path: inset(0); filter: none; opacity: 1; }
+  100% { transform: translateX(0); clip-path: inset(0); opacity: 1; }
 }
-@keyframes corrupt-noise {
-  0% { opacity: 0; }
-  12% { opacity: 1; transform: translate(0, 0); }
-  34% { opacity: 1; transform: translate(6px, -4px) scaleX(-1); }
-  52% { opacity: 1; transform: translate(-5px, 6px); }
-  72% { opacity: 0.7; transform: translate(3px, 0) scaleY(-1); }
-  90% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .corrupt img, .corrupt .noise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .corrupt img { animation: none; } }
 </style>
