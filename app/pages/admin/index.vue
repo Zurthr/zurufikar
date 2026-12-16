@@ -52,7 +52,8 @@ async function load() {
   editing.value = d.single ? (rows.value[0] ?? 'new') : null
 }
 
-function pick(d: TableDef) { active.value = d; load() }
+const palette = ref(false) // the Palette tab instead of a table
+function pick(d: TableDef) { palette.value = false; active.value = d; load() }
 
 async function remove(r: Record<string, unknown>) {
   if (!confirm(`Delete "${r[active.value.title]}"? This cannot be undone.`)) return
@@ -60,6 +61,18 @@ async function remove(r: Record<string, unknown>) {
   if (error) listError.value = error.message
   else load()
 }
+
+/* Rows under a heading per organisation (Experience), newest group first, like LinkedIn */
+const grouped = computed(() => {
+  const by = active.value.groupBy
+  if (!by) return [{ name: '', rows: rows.value }]
+  const m = new Map<string, Record<string, unknown>[]>()
+  for (const r of rows.value) {
+    const k = String(r[by] ?? '').trim()
+    m.set(k, [...(m.get(k) ?? []), r])
+  }
+  return [...m].map(([name, list]) => ({ name, rows: list }))
+})
 
 const editRow = computed(() => (editing.value === 'new' ? null : editing.value))
 
@@ -120,7 +133,8 @@ async function flip(r: Record<string, unknown>) {
       <aside class="side">
         <NuxtLink to="/" class="brand"><Wordmark /> <span class="label">admin</span></NuxtLink>
         <nav aria-label="Content">
-          <button v-for="d in tables" :key="d.table" :aria-current="d === active ? 'page' : undefined" @click="pick(d)">{{ d.label }}</button>
+          <button v-for="d in tables" :key="d.table" :aria-current="d === active && !palette ? 'page' : undefined" @click="pick(d)">{{ d.label }}</button>
+          <button class="nav-sep" :aria-current="palette ? 'page' : undefined" @click="palette = true">Palette</button>
         </nav>
         <div class="side-foot">
           <p class="label">{{ session.user.email }}</p>
@@ -129,9 +143,10 @@ async function flip(r: Record<string, unknown>) {
       </aside>
 
       <main class="main">
-        <p v-if="listError" class="error" role="alert">{{ listError }}</p>
+        <AdminPalette v-if="palette" :sb="sb" />
+        <p v-if="listError && !palette" class="error" role="alert">{{ listError }}</p>
         <AdminEditor
-          v-if="editing"
+          v-if="editing && !palette"
           :key="`${active.table}-${editRow?.id ?? 'new'}`"
           :def="active"
           :row="editRow"
@@ -139,7 +154,7 @@ async function flip(r: Record<string, unknown>) {
           @saved="load"
           @cancel="editing = null"
         />
-        <template v-else>
+        <template v-else-if="!palette">
           <header class="list-head">
             <h1>{{ active.label }}</h1>
             <UiButton @click="editing = 'new'">New</UiButton>
@@ -152,8 +167,11 @@ async function flip(r: Record<string, unknown>) {
                 <th colspan="3" />
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="r in rows" :key="String(r.id)">
+            <tbody v-for="g in grouped" :key="g.name">
+              <tr v-if="g.name" class="group-row">
+                <th :colspan="active.toggle ? 4 : 3">{{ g.name }} <span class="muted">· {{ g.rows.length }} {{ g.rows.length === 1 ? 'role' : 'roles' }}</span></th>
+              </tr>
+              <tr v-for="(r, i) in g.rows" :key="String(r.id)" :class="{ 'is-older': g.name && i > 0 }">
                 <td v-if="active.toggle" class="tog">
                   <input
                     type="checkbox"
@@ -169,11 +187,11 @@ async function flip(r: Record<string, unknown>) {
                   <button v-else class="link" @click="editing = r">{{ r[active.title] }}</button>
                   <button v-if="active.swatch" class="link edit-sm" @click="editing = r">Edit</button>
                 </td>
-                <td class="muted">{{ active.sub ? r[active.sub] : '' }}</td>
+                <td class="muted">{{ active.sub ? (active.sub === 'start' ? `${fmtMonth(String(r.start))} → ${fmtMonth(r.end as string | null)}` : r[active.sub]) : '' }}</td>
                 <td class="right"><button class="link danger" @click="remove(r)">Delete</button></td>
               </tr>
-              <tr v-if="!rows.length"><td class="muted">Nothing yet.</td></tr>
             </tbody>
+            <tbody v-if="!rows.length"><tr><td class="muted">Nothing yet.</td></tr></tbody>
           </table>
         </template>
       </main>
@@ -197,6 +215,7 @@ async function flip(r: Record<string, unknown>) {
 @media (min-width: 52rem) { .side nav { flex-direction: column; } }
 .side nav button { padding: var(--s-2) var(--s-3); border: var(--b-width) solid transparent; background: none; text-align: left; font-family: var(--f-mono); font-size: var(--t-sm); color: var(--c-muted); cursor: pointer; }
 .side nav button:hover { color: var(--c-text); }
+.side nav .nav-sep { margin-top: var(--s-3); }
 .side nav button[aria-current='page'] { border-color: var(--c-line); background: var(--c-card); color: var(--c-text); }
 .side-foot { margin-top: auto; display: grid; gap: var(--s-1); }
 .link { padding: 0; border: 0; background: none; color: var(--c-text); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 0.2em; }
@@ -211,6 +230,8 @@ async function flip(r: Record<string, unknown>) {
 .right { text-align: right; }
 .list th { padding: var(--s-2); border-bottom: var(--b-line); font-family: var(--f-mono); font-size: var(--t-xs); font-weight: 400; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; }
 .edit-sm { margin-left: var(--s-3); font-size: var(--t-xs); }
+.group-row th { padding-top: var(--s-4); font-family: var(--f-sans); font-size: var(--t-sm); font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--c-text); }
+.is-older td:nth-last-child(3) { padding-left: var(--s-5); }
 .tog { width: 1%; white-space: nowrap; }
 .tog input { width: 1rem; height: 1rem; accent-color: var(--c-accent); cursor: pointer; }
 .tog input:disabled { cursor: not-allowed; opacity: 0.4; }

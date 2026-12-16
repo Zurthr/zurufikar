@@ -1,9 +1,11 @@
-import type { Experience, Project } from '~~/shared/types'
+import type { Experience, Project, Rarity } from '~~/shared/types'
 
 /** One entry in the Highlights showcase: a highlighted project or experience. */
 export interface Highlight {
   key: string
   kind: 'project' | 'experience'
+  kindLabel: string // the eyebrow word: Project, Experience, or one set in the admin
+  rarity: Rarity // its colour on the inventory
   title: string
   summary: string
   cover: string | null
@@ -13,14 +15,19 @@ export interface Highlight {
   more: string // link text
   date: string // YYYY-MM, for ordering (newest first)
   tag?: { name: string; color: string } | null
+  /** a project made during a role: it belongs to that role's "set" */
+  set?: { name: string; when: string } | null
 }
 
 export const MAX_HIGHLIGHTS = 5
 
 export function fromProject(p: Project): Highlight {
+  const e = p.experience
   return {
     key: `p${p.id}`,
-    kind: p.kind,
+    kind: e ? 'experience' : p.kind, // tied to a role: always an experience
+    kindLabel: p.kind_label?.trim() || (e || p.kind === 'experience' ? 'Experience' : 'Project'),
+    rarity: p.rarity || (e || p.kind === 'experience' ? 'radiant' : 'legendary'),
     title: p.title,
     summary: p.summary,
     cover: p.cover,
@@ -29,7 +36,9 @@ export function fromProject(p: Project): Highlight {
       { label: 'Role', value: p.role ?? '' },
       { label: 'Result', value: p.result ?? '' },
     ].filter((f) => f.value),
+    set: e ? { name: e.organisation, when: `${fmtMonth(e.start)} → ${fmtMonth(e.end)}` } : null,
     stack: p.stack,
+    tag: e?.tag ?? null,
     href: `/work/${p.slug}`,
     more: 'Read the case study →',
     date: `${p.year ?? 0}-12`,
@@ -41,6 +50,8 @@ export function fromExperience(e: Experience): Highlight {
   return {
     key: `e${e.id}`,
     kind: 'experience',
+    kindLabel: e.kind_label?.trim() || 'Experience',
+    rarity: e.rarity || 'radiant',
     title: e.organisation, // short, one or two words
     summary: e.bullets[0] ?? e.role,
     cover: e.cover,

@@ -12,25 +12,29 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 
 const W = 48 // grid width: the head sits left, the raised arm takes the right
 const CX = 20 // head centre line
-const H = 32 // grid height: head only
+const H = 32 // design height: head only
+const TOP = 3 // headroom above the design so the hair can rise past the top (shapes use design y)
+const HT = H + TOP // grid height
 const PAL = {
-  K: '#151a1e', // ink
-  B: '#9a5a4e', // fur
-  m: '#b27262', // muzzle
-  S: '#6e3a33', // stripes
-  D: '#552a26', // ear inner
-  N: '#3d201d', // nose
-  C: '#ead7be', // mane
-  c: '#cdb291', // mane shade
-  U: '#8fa9c7', // sweater
-  u: '#6f89a8', // sweater shade
+  // colours taken from the running sprite (public/Assets/Sprites/zur-run.png)
+  K: '#22181c', // ink
+  B: '#d69c7e', // fur
+  m: '#e6b598', // muzzle
+  S: '#b07a60', // stripes
+  D: '#c98a86', // ear inner
+  N: '#5a3428', // nose
+  C: '#e4c698', // mane
+  c: '#ccaa7c', // mane shade
+  h: '#f4e0bc', // mane highlight
+  U: '#a4c8e8', // hoodie
+  u: '#6488b8', // hoodie shade
   W: '#e8ecef', // white
   T: '#e06a5c', // tongue
   M: '#3a1a1c', // inside the mouth
   I: '#7c8466', // iris
   P: '#e8898b', // pink flower
   O: '#ff6a2b', // orange flower (site accent)
-  L: '#a8c8e6', // light blue
+  L: '#90bce4', // light blue (the streak in his mane)
   G: '#7e9b5c', // leaf
 }
 
@@ -63,27 +67,27 @@ const mirror = (pts) => pts.map(([x, y]) => [2 * CX - x, y])
 // ---------- layer building ----------
 /** A layer: regions painted in order, then ink where regions meet. */
 function layer(regions, { noLine = [], silhouette = true } = {}) {
-  const id = Array.from({ length: H }, () => Array(W).fill(-1))
+  const id = Array.from({ length: HT }, () => Array(W).fill(-1))
   regions.forEach((r, k) => {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (r.shape(x + 0.5, y + 0.5)) id[y][x] = k
+    for (let y = 0; y < HT; y++) for (let x = 0; x < W; x++) if (r.shape(x + 0.5, y + 0.5 - TOP)) id[y][x] = k
   })
   const g = id.map((row) => row.map((k) => (k < 0 ? null : regions[k].key)))
   const quiet = (a, b) => noLine.some(([p, q]) => (regions[a]?.name === p && regions[b]?.name === q) || (regions[a]?.name === q && regions[b]?.name === p))
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < HT; y++) for (let x = 0; x < W; x++) {
     const k = id[y][x]
     if (k < 0 || regions[k].line === false) continue
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const xx = x + dx, yy = y + dy
-      const o = xx < 0 || yy < 0 || xx >= W || yy >= H ? -1 : id[yy][xx]
+      const o = xx < 0 || yy < 0 || xx >= W || yy >= HT ? -1 : id[yy][xx]
       // ink goes on the upper region's side of the border
       if (o < 0 ? silhouette : o < k && regions[o].line !== false && !quiet(k, o)) { g[y][x] = 'K'; break }
     }
   }
   return g
 }
-const blank = () => Array.from({ length: H }, () => Array(W).fill(null))
+const blank = () => Array.from({ length: HT }, () => Array(W).fill(null))
 /** Paint loose pixels: list of [x, y, key]. */
-function dots(g, list) { for (const [x, y, k] of list) g[y][x] = k; return g }
+function dots(g, list) { for (const [x, y, k] of list) g[y + TOP][x] = k; return g }
 /** "x0-x1,y:K" style rows for small features. */
 function px(spec) {
   const out = []
@@ -118,22 +122,58 @@ const ears = layer([
   { name: 'inner', key: 'D', line: false, shape: (x, y) => inPoly(earLin)(x, y) || inPoly(mirror(earLin))(x, y) },
 ])
 
-const beardTop = [[7.5, 19], [9, 23.5], [10.5, 20.5], [12.5, 24.5], [14.5, 22.5], [16.5, 25], [20, 24.2], [23.5, 25], [25.5, 22.5], [27.5, 24.5], [29.5, 20.5], [31, 23.5], [32.5, 19]]
-const beardBottom = [[33, 26.5], [30.5, 29.5], [28, 27.5], [25.5, 30.5], [23, 28.5], [20, 31], [17, 28.5], [14.5, 30.5], [12, 27.5], [9.5, 29.5], [7, 26.5]]
+// Mane: a soft, full frame around the face (like the chibi mane reference): modest on top,
+// most of the volume at the sides, in layered locks that flare out and fall downward to
+// about jaw level. Sweep bends each tip down: negative on his left, positive on his right.
+const MC = [20, 14]
+const RX = 14.6, RY = 11.2
+const clumps = [ // [root angle (deg, 0 = right, -90 = up), tip reach, width (deg), sweep (deg)]
+  [-90, 1.12, 34, 0], [-118, 1.18, 34, -18], [-62, 1.18, 34, 18],
+  [-146, 1.3, 38, -32], [-34, 1.3, 38, 32],
+  [-172, 1.38, 40, -38], [-8, 1.38, 40, 38],
+  [160, 1.4, 40, -36], [20, 1.4, 40, 36],
+  [136, 1.3, 36, -28], [44, 1.3, 36, 28], // lowest locks, falling behind the cheeks
+  // bedhead: a few tufts on top sticking up and swept back, longer than the rest
+  [-126, 1.36, 34, 14], [-100, 1.44, 34, 10], [-74, 1.4, 34, -10], [-50, 1.32, 32, -14],
+]
+const pt = (a, r) => [MC[0] + Math.cos((a * Math.PI) / 180) * RX * r, MC[1] + Math.sin((a * Math.PI) / 180) * RY * r]
+const clumpPolys = clumps.map(([a, reach, w, s]) =>
+  [pt(a - w / 2, 0.55), pt(a - w * 0.5 + s * 0.3, 0.98), pt(a - w * 0.16 + s * 0.8, reach - 0.12),
+    pt(a + s, reach), pt(a + w * 0.04 + s * 0.85, reach - 0.16), pt(a + w * 0.48 + s * 0.3, 0.96), pt(a + w / 2, 0.55)])
+const inClump = clumpPolys.map((poly) => inPoly(poly))
+// solid mass behind the locks, only over the top and upper sides of the head
+const inMass = (x, y) => y < 26 && ((x - MC[0]) / (RX * 1.08)) ** 2 + ((y - MC[1]) / RY) ** 2 <= 1
+// the ears poke up through the hair
+const inEar = (x, y) => inPoly(earL)(x, y) || inPoly(mirror(earL))(x, y)
+const mane = (x, y) => y < 27 && !(inEar(x, y) && y < 3.5) && (inMass(x, y) || inClump.some((f) => f(x, y)))
+// cheek ruffs: three fur points on each side of the jaw, pointing out and down
+// cheek fur: like a lion's (or a hrothgar's), the cheeks are the widest part of the face and
+// their fur sweeps out and UP toward the ears; below them the jaw narrows to the chin
+const ruffL = [[11, 12.6], [6.4, 11.2], [9, 14.4], [5.4, 15.2], [9.4, 17.4], [12.2, 19]]
 const head = layer([
-  { name: 'mane', key: 'C', shape: (x, y) => y < 26.5 && spiky(20, 15.5, 18.5, 13.2, 12, 0.8, 0.12)(x, y) },
-  { name: 'face', key: 'B', shape: superEllipse(20, 15.6, 10.4, 9.2, 2.6, 2.2) },
+  { name: 'mane', key: 'C', shape: mane },
+  { name: 'face', key: 'B', shape: (x, y) => superEllipse(20, 15.6, 10.4, 9.2, 2.4, -2.6)(x, y) || inPoly(ruffL)(x, y) || inPoly(mirror(ruffL))(x, y) },
   { name: 'muzzle', key: 'm', line: false, shape: superEllipse(20, 19.4, 6.4, 3.9, 2.4) },
-  { name: 'beard', key: 'C', shape: inPoly([...beardTop, ...beardBottom]) },
-  { name: 'lock', key: 'C', shape: inPoly([[14, 3], [24, 2.3], [22, 7.2], [19.6, 11], [18, 7.6], [15.6, 6.8]]) },
-  { name: 'streak', key: 'L', line: false, shape: inPoly([[15.2, 3.3], [18.6, 3], [19.3, 9.6], [17.2, 6.3]]) },
-], { noLine: [['beard', 'mane'], ['lock', 'mane']] })
+  { name: 'lock', key: 'C', shape: inPoly([[13.5, 3.2], [24.5, 2.2], [22.4, 7.4], [19.8, 11.2], [18.2, 7.8], [15.2, 7.2]]) },
+  // the blue streak runs from the forelock all the way up into the tallest tuft
+  { name: 'streak', key: 'L', line: false, shape: (x, y) => inPoly([[14.2, -4], [18.6, -4], [18.8, 3.1], [19.4, 9.8], [17.2, 6.6], [15.4, 3.4]])(x, y)
+    && (mane(x, y) || inPoly([[13.5, 3.2], [24.5, 2.2], [22.4, 7.4], [19.8, 11.2], [18.2, 7.8], [15.2, 7.2]])(x, y)) },
+], { noLine: [['lock', 'mane']] })
 
-// mane shading: the lower outer edge, just inside the ink
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+// shade each lock: lit along its upper side, shaded along its lower side; the mass between
+// locks sits in shade
+for (let y = 0; y < HT; y++) for (let x = 0; x < W; x++) {
   if (head[y][x] !== 'C') continue
-  const nearInk = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => head[y + dy]?.[x + dx] === 'K')
-  if (nearInk && y > 17) head[y][x] = 'c'
+  const cx = x + 0.5, cy = y + 0.5 - TOP
+  let k = -1
+  inClump.forEach((f, i) => { if (f(cx, cy)) k = i })
+  if (k < 0) { head[y][x] = 'c'; continue }
+  const [a, , w, sw] = clumps[k]
+  const ang = (Math.atan2((cy - MC[1]) / RY, (cx - MC[0]) / RX) * 180) / Math.PI
+  let d = ((ang - a - sw * 0.4 + 540) % 360) - 180 // positive: clockwise of the lock's middle
+  if (Math.cos((a * Math.PI) / 180) < 0) d = -d // so positive is the side facing down on both sides
+  if (d > w * 0.12) head[y][x] = 'c'
+  else if (d < -w * 0.08 && cy < 15) head[y][x] = 'h'
 }
 // flowers with a white dot each, a leaf, heavy brow and stripes, broad nose
 dots(head, [
@@ -157,7 +197,7 @@ const hand = layer([
   { name: 'finger', key: 'B', shape: (x, y) => band(...along(8), ...along(14.2), 3.8)(x, y) || inEllipse(...along(14), 1.9, 1.9)(x, y) },
 ], { noLine: [['finger', 'paw']] })
 dots(hand, px('41,18:K 42,19:K 44,17:K 45,18:K'))
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hand[y][x] === 'W' && (x + y) % 2 === 0) hand[y][x] = 'u' // ribbed cuff
+for (let y = 0; y < HT; y++) for (let x = 0; x < W; x++) if (hand[y][x] === 'W' && (x + y) % 2 === 0) hand[y][x] = 'u' // ribbed cuff
 
 // moving parts
 const eyes = {
@@ -178,7 +218,7 @@ const alert = dots(blank(), px('39,2:O 39,3:O 40,4:O 44,0:O 45,0:O 46,1:O'))
 // ---------- output ----------
 function paths(g) {
   const by = {}
-  for (let y = 0; y < H; y++) {
+  for (let y = 0; y < HT; y++) {
     let x = 0
     while (x < W) {
       const k = g[y][x]
@@ -192,7 +232,7 @@ function paths(g) {
   return Object.entries(by).map(([k, d]) => [PAL[k], d])
 }
 const map = (o) => Object.fromEntries(Object.entries(o).map(([k, g]) => [k, paths(g)]))
-const sprite = { w: W, h: H, hand: paths(hand), ears: paths(ears), head: paths(head), eyes: map(eyes), mouth: map(mouth), alert: paths(alert) }
+const sprite = { w: W, h: HT, hand: paths(hand), ears: paths(ears), head: paths(head), eyes: map(eyes), mouth: map(mouth), alert: paths(alert) }
 
 writeFileSync('app/utils/zurSprite.ts', `// Generated by scripts/sprite.mjs. Edit the script, not this file.
 // Each part is a list of [colour, path] on a ${W} x ${H} grid.
@@ -226,7 +266,7 @@ if (at > 0) {
   Object.values(frames).forEach(([e, m, a], i) => {
     row += `<g transform="translate(${i * 52 + 2} 2)">${part(sprite.ears)}${part(sprite.head)}${part(e)}${part(m)}${part(sprite.hand)}${a ? part(a) : ''}</g>`
   })
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 36" shape-rendering="crispEdges"><rect width="158" height="36" fill="#262f37"/>${row}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 39" shape-rendering="crispEdges"><rect width="158" height="39" fill="#262f37"/>${row}</svg>`
   writeFileSync(`${dir}/sprite.png`, new Resvg(svg, { fitTo: { mode: 'width', value: 1580 } }).render().asPng())
   console.log(`${dir}/sprite.png written`)
 }

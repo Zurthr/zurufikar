@@ -1,1 +1,1 @@
-export default defineEventHandler(() => getExperiences())
+export default defineEventHandler(async () => (await getLinked()).experiences)

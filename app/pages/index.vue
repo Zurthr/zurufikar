@@ -1,14 +1,62 @@
 <script setup lang="ts">
 import type { ZoneSection } from '~/composables/useZone'
+import type { ExperienceGroup } from '~/utils/experienceGroups'
 const { data } = await useSite()
 const profile = computed(() => data.value!.profile)
 // up to five highlights (projects and experiences); the hero's block world has room for three projects
 const highlights = computed(() => buildHighlights(data.value!.projects, data.value!.experiences))
-const heroFeatured = computed(() => data.value!.projects.filter((p) => p.featured).slice(0, 3))
 const more = computed(() => data.value!.projects.filter((p) => !highlights.value.some((h) => h.key === `p${p.id}`)))
-const recent = computed(() => data.value!.experiences.slice(0, 4))
-const toolkit = computed(() => data.value!.skills.filter((s) => s.group !== 'Focus'))
+const groups = computed(() => groupExperiences(data.value!.experiences))
+const recent = computed(() => groups.value.slice(0, 5))
+// the 6th peeks out from under blocks and leads to the full changelog
+const teaser = computed(() => groups.value[5])
 
+/*
+ * The TV over the Experiences list previews each role's photos.
+ * TEST: in development, roles without photos get 2-4 random ones from
+ * picsum.photos so the TV can be seen; remove once real photos exist.
+ */
+const testPhotos = (key: string, n: number) => Array.from({ length: n }, (_, k) => `https://picsum.photos/seed/zur-${key}-${k}/800/600`)
+
+/** A project's cartridge art: its cover, or a test photo on the dev server */
+const cartArt = (p: { slug: string; cover: string | null }) => p.cover || (import.meta.dev ? `https://picsum.photos/seed/zur-cart-${p.slug}/640/400` : null)
+const withTest = (key: string, photos: string[] | undefined) =>
+  photos?.length ? photos : import.meta.dev ? testPhotos(key, 2 + (key.length % 3)) : []
+const tvChannels = computed(() => recent.value.map((g) => ({
+  key: g.key,
+  title: g.organisation,
+  role: g.roles[0]!.role,
+  photos: withTest(g.key, g.roles.flatMap((r) => r.images ?? [])),
+})))
+const expList = ref<HTMLElement | null>(null)
+const expMore = ref<HTMLElement | null>(null)
+
+/* the block veil over it: thin at the top, solid at the bottom, with a fixed scatter */
+const VEIL_COLS = 32
+const VEIL_ROWS = 6
+const veil = Array.from({ length: VEIL_COLS * VEIL_ROWS }, (_, i) => {
+  const r = Math.floor(i / VEIL_COLS)
+  const c = i % VEIL_COLS
+  const h = ((c * 73 + r * 151) % 97) / 97 // 0..1, same on server and client
+  return h < (r + 1.5) / VEIL_ROWS
+})
+const toolkit = computed(() => data.value!.skills.filter((s) => s.group !== 'Focus').slice(0, 12)) // lowest Order first
+
+
+/* What I do: the first two lead */
+const roles = [
+  { name: 'AI Ops Engineer', lead: true },
+  { name: 'Forward Deployed Engineer', lead: true },
+  { name: 'UI/UX' },
+  { name: 'Full-Stack' },
+  { name: 'Machine Learning Engineer' },
+  { name: 'AI Engineer' },
+  { name: 'Data Engineer' },
+  { name: 'Business Analyst' },
+]
+const route = useRoute()
+const heroMode = ref<'a' | 'b' | 'c'>((['a', 'b', 'c'].includes(String(route.query.hero)) ? route.query.hero : 'a') as 'a')
+const isDev = import.meta.dev
 
 const logos = [
   'BI', 'IISMA', 'IISMASG', 'DASPRO', 'AIESECNTU', 'SES', 'Archipel', 'AIESECBdg', 'Cybersec', 'EDM',
@@ -16,8 +64,8 @@ const logos = [
 
 const sections: ZoneSection[] = [
   { id: 'work', nav: 'Highlights', short: 'High.', icon: '/Assets/Icons/Meteor.svg', desc: 'Peer into my beloved craft' },
-  { id: 'more', nav: 'Projects', short: 'Prjt.', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
   { id: 'experience', nav: 'Experiences', short: 'Exp.', icon: '/Assets/Icons/ExpBottle.svg', desc: 'What defined me, built me' },
+  { id: 'more', nav: 'Projects', short: 'Prjt.', icon: '/Assets/Icons/Files.svg', desc: 'Experiments and side builds' },
   { id: 'writing', nav: 'Writing', short: 'Write.', icon: '/Assets/Icons/Quill.svg', desc: 'Notes from the workbench' },
   { id: 'contact', nav: 'Contact', short: 'Cont.', icon: '/Assets/Icons/Dino.svg', desc: 'Coffee chats await' },
 ]
@@ -30,33 +78,62 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
 <template>
   <div>
-    <!-- Hero -->
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy">
+    <!-- Hero: three layouts to compare (dev switch, bottom right; or ?hero=a|b|c) -->
+    <nav v-if="isDev" class="hero-switch" aria-label="Hero version (dev only)">
+      <span class="label">Hero:</span>
+      <button v-for="m in (['a', 'b', 'c'] as const)" :key="m" type="button" :class="{ on: heroMode === m }" @click="heroMode = m">{{ m.toUpperCase() }}</button>
+    </nav>
+
+    <!-- A: headline beside the logo tiles, roles underneath -->
+    <section v-if="heroMode === 'a'" class="hero hero-a" aria-labelledby="hero-title">
+      <div class="wrap hero-a-top">
+        <div class="hero-copy">
+          <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
+          <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
+          <div class="hero-cta">
+            <UiButton to="#work">See the work</UiButton>
+            <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
+          </div>
+        </div>
+        <div class="hero-logos">
+          <p class="label">Where I've been</p>
+          <HeroLogos :logos="logos" />
+        </div>
+      </div>
+      <RolesMarquee class="hero-roles" :roles="roles" />
+    </section>
+
+    <!-- B: the roles fill the screen, the headline sits on top -->
+    <section v-else-if="heroMode === 'b'" class="hero hero-b" aria-labelledby="hero-title">
+      <RolesMarquee class="hero-b-roles" :roles="roles" :rows="5" size="clamp(2.75rem, 8.5vw, 7.5rem)" :speed="60" />
+      <div class="hero-b-card">
         <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
         <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
         <div class="hero-cta">
           <UiButton to="#work">See the work</UiButton>
           <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
         </div>
-        <p class="label hero-eyebrow"><span class="eb-mark" aria-hidden="true" />{{ profile.minecraft_line }}</p>
-      </div>
-      <div class="hero-art">
-        <BlockWorld :projects="heroFeatured" />
       </div>
     </section>
 
-    <!-- Where I've been -->
-    <section class="been" aria-labelledby="been-title">
+    <!-- C: headline full width, roles underneath -->
+    <section v-else class="hero hero-c" aria-labelledby="hero-title">
+      <div class="wrap hero-c-top">
+        <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
+        <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
+        <div class="hero-cta">
+          <UiButton to="#work">See the work</UiButton>
+          <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
+        </div>
+      </div>
+      <RolesMarquee class="hero-roles" :roles="roles" />
+    </section>
+
+    <!-- B and C: the logo tiles get a row of their own -->
+    <section v-if="heroMode !== 'a'" class="been" aria-labelledby="been-title">
       <div class="wrap been-inner">
         <h2 id="been-title" class="label">Where I've been</h2>
-        <div class="marquee">
-          <ul class="marquee-track">
-            <li v-for="(l, i) in [...logos, ...logos]" :key="i" :aria-hidden="i >= logos.length">
-              <img :src="l.src" :alt="i < logos.length ? l.alt : ''" loading="lazy" height="32">
-            </li>
-          </ul>
-        </div>
+        <HeroLogos :logos="logos" layout="row" />
       </div>
     </section>
 
@@ -79,25 +156,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
           <!-- 01 Featured work -->
           <section id="work" class="zone-sec" aria-labelledby="work-title">
             <h2 id="work-title" class="visually-hidden">Highlights</h2>
-            <WorkShowcase :items="highlights" />
-            <div class="bridge">
-              <p class="bridge-big">These pride-inducing creations, from over the years</p>
-              <p>Though there's plenty more below to see</p>
-              <p class="label">introducing…</p>
-            </div>
-          </section>
-
-          <!-- 02 Projects -->
-          <section v-if="more.length" id="more" class="zone-sec" aria-labelledby="more-title">
-            <h2 id="more-title" class="visually-hidden">Projects</h2>
-            <ul class="builds">
-              <li v-for="p in more" :key="p.id" v-reveal class="build">
-                <span class="label build-year">{{ p.year }}</span>
-                <NuxtLink :to="`/work/${p.slug}`" class="build-title">{{ p.title }}</NuxtLink>
-                <span class="build-sum">{{ p.summary }}</span>
-                <span class="build-stack label">{{ p.stack.join(' / ') }}</span>
-              </li>
-            </ul>
+            <HighlightInventory :items="highlights" />
             <div class="bridge">
               <p>Embarking on what made me, me…</p>
               <p class="bridge-big">Next stop: experience</p>
@@ -105,16 +164,81 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             </div>
           </section>
 
-          <!-- 03 Experience -->
+          <!-- 02 Experience -->
           <section id="experience" class="zone-sec" aria-labelledby="exp-title">
-            <div class="sec-row">
-              <h2 id="exp-title" class="visually-hidden">Experience</h2>
-              <UiButton to="/experience" variant="ghost">Full changelog →</UiButton>
-            </div>
-            <ol class="timeline">
-              <TimelineEntry v-for="(e, i) in recent" :key="e.id" :item="e" :current="i === 0 && !e.end" />
+            <h2 id="exp-title" class="visually-hidden">Experience</h2>
+            <!-- the TV switches on over the list and previews each role as it passes under it;
+                 it lets go after the changelog teaser -->
+            <div class="tv-run">
+            <ExperienceTV :channels="tvChannels" :list="expList" :more="expMore" />
+            <!-- each ticket holds at the TV's slot while its photos step through, then feeds in -->
+            <ol ref="expList" class="timeline">
+              <li v-for="(g, i) in recent" :key="g.key" class="hold" :style="{ '--photos': Math.min(tvChannels[i]?.photos.length ?? 1, 4) || 1 }">
+                <ol class="tk">
+                  <TimelineEntry :group="g" :current="i === 0 && !g.end" compact />
+                </ol>
+              </li>
             </ol>
+            <!-- the 6th, half hidden behind blocks; hovering spawns the way to the rest -->
+            <div ref="expMore" />
+            <NuxtLink v-if="teaser" to="/experience" class="changelog" aria-label="Full changelog: every experience">
+              <ol class="timeline tk changelog-peek" aria-hidden="true" inert>
+                <TimelineEntry :group="teaser" compact />
+              </ol>
+              <span class="veil" aria-hidden="true">
+                <span v-for="(on, i) in veil" :key="i" :class="{ on }" />
+              </span>
+              <span class="changelog-block">
+                <!-- pixel "!" and "?" bubbles, tilted at the corners -->
+                <svg class="pop pop-bang" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true">
+                  <path class="pop-bg" d="M1 0h9v1h1v8h-1v1H6v1H5v-1H1V9H0V1h1z" />
+                  <path class="pop-fg" d="M5 2h1v5H5zM5 8h1v1H5z" />
+                </svg>
+                <svg class="pop pop-ask" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true">
+                  <path class="pop-bg" d="M1 0h9v1h1v8h-1v1H6v1H5v-1H1V9H0V1h1z" />
+                  <path class="pop-fg" d="M4 2h3v1H4zM3 3h1v1H3zM7 3h1v2H7zM6 5h1v1H6zM5 6h1v1H5zM5 8h1v1H5z" />
+                </svg>
+                View Full Changelog!
+                <svg viewBox="0 0 5 7" width="5" height="7" shape-rendering="crispEdges" aria-hidden="true">
+                  <path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v1H3zM2 4h2v1H2zM1 5h2v1H1zM0 6h2v1H0z" />
+                </svg>
+              </span>
+            </NuxtLink>
+            <div v-else class="sec-row"><UiButton to="/experience" variant="ghost">Full changelog →</UiButton></div>
+            </div>
             <p class="toolkit label">Toolkit: <span v-for="s in toolkit" :key="s.id">{{ s.name }}</span></p>
+            <div class="bridge">
+              <p class="bridge-big">These pride-inducing creations, from over the years</p>
+              <p>Though there's plenty more below to see</p>
+              <p class="label">introducing…</p>
+            </div>
+          </section>
+
+          <!-- 03 Projects -->
+          <section v-if="more.length" id="more" class="zone-sec" aria-labelledby="more-title">
+            <h2 id="more-title" class="visually-hidden">Projects</h2>
+            <!-- each project is a cartridge: grip on top, a label with its art, pins at the bottom -->
+            <ul class="carts">
+              <li v-for="(p, i) in more" :id="`build-${p.id}`" :key="p.id" v-reveal class="cart-slot">
+                <NuxtLink :to="`/work/${p.slug}`" class="cart">
+                  <span class="cart-body">
+                    <span class="cart-grip" aria-hidden="true"><span class="cart-no">CART-{{ String(i + 1).padStart(2, '0') }}</span><span class="cart-ridges" /></span>
+                    <span class="cart-label">
+                      <span class="cart-art">
+                        <video v-if="cartArt(p)?.endsWith('.mp4')" :src="cartArt(p)!" muted loop playsinline autoplay />
+                        <img v-else-if="cartArt(p)" :src="cartArt(p)!" alt="" loading="lazy">
+                        <span v-else class="cart-art-none" aria-hidden="true">{{ p.title.charAt(0) }}</span>
+                        <span v-if="p.year" class="cart-year">{{ p.year }}</span>
+                      </span>
+                      <span class="cart-title">{{ p.title }}</span>
+                      <span class="cart-sum">{{ p.summary }}</span>
+                      <span class="cart-stack label">{{ p.stack.slice(0, 3).join(' / ') }}</span>
+                    </span>
+                  </span>
+                  <span class="cart-pins" aria-hidden="true" />
+                </NuxtLink>
+              </li>
+            </ul>
           </section>
 
           <!-- 04 Writing -->
@@ -164,35 +288,50 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
 <style scoped>
 /* Hero */
-.hero {
-  display: grid;
-  gap: var(--s-6);
-  align-items: center;
-  padding-block: var(--s-7) var(--s-6);
-}
-@media (min-width: 60rem) {
-  .hero { grid-template-columns: 1.05fr 1fr; padding-block: var(--s-8); min-height: calc(88vh - var(--nav-h)); }
-}
 .hero-kicker { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
 .dot { width: var(--s-2); height: var(--s-2); background: var(--c-accent); animation: blink 2.4s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.hero-eyebrow { display: flex; gap: var(--s-2); max-width: 30rem; margin-top: var(--s-6); padding-top: var(--s-3); border-top: var(--b-dash); text-transform: none; letter-spacing: 0.02em; line-height: var(--lh-snug); }
-.eb-mark { flex: none; width: var(--s-2); height: var(--s-2); margin-top: 0.35em; background: var(--c-accent); }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
-.hero-art { max-width: 36rem; width: 100%; margin-inline: auto; }
+.hero-roles { border-block: var(--b-line); background: var(--c-bg-deep); padding-block: var(--s-3); }
+
+/* A */
+.hero-a { display: grid; align-content: space-between; gap: var(--s-6); padding-top: var(--s-7); overflow: hidden; }
+.hero-a-top { display: grid; gap: var(--s-6); align-items: center; }
+.hero-logos { display: grid; gap: var(--s-2); width: 100%; max-width: 26rem; margin-inline: auto; }
+@media (min-width: 60rem) {
+  .hero-a { min-height: calc(100vh - var(--nav-h)); }
+  .hero-a-top { grid-template-columns: 1.3fr 1fr; }
+}
+
+/* B */
+.hero-b { position: relative; display: grid; place-items: center; overflow: hidden; min-height: calc(100vh - var(--nav-h)); }
+.hero-b-roles { position: absolute; inset: 0; display: grid; align-content: space-evenly; opacity: 0.55; }
+.hero-b-card {
+  position: relative;
+  max-width: min(46rem, calc(100% - 2 * var(--s-4)));
+  padding: var(--s-6);
+  background: color-mix(in srgb, var(--c-bg) 88%, transparent);
+  border: 2px solid var(--c-line);
+  box-shadow: 6px 6px 0 #000;
+  backdrop-filter: blur(3px);
+}
+
+/* C */
+.hero-c { display: grid; align-content: center; gap: var(--s-7); padding-top: var(--s-7); overflow: hidden; }
+.hero-c-top { max-width: 60rem; }
+@media (min-width: 60rem) { .hero-c { min-height: calc(80vh - var(--nav-h)); } }
+
+/* dev switch */
+.hero-switch { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 50; display: flex; align-items: center; gap: var(--s-1); padding: var(--s-2); background: var(--c-bg-deep); border: 2px solid var(--c-accent); box-shadow: 4px 4px 0 #000; }
+.hero-switch .label { margin-right: var(--s-1); color: var(--c-muted); }
+.hero-switch button { padding: 2px var(--s-2); font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-text); background: var(--c-card); border: 1px solid var(--c-line); cursor: pointer; }
+.hero-switch button.on { color: var(--c-on-accent); background: var(--c-accent); border-color: var(--c-accent); }
 
 /* Logos */
 .been { border-top: var(--b-line); border-bottom: var(--b-line); background: var(--c-bg-deep); }
-.been-inner { display: grid; gap: var(--s-3); padding-block: var(--s-4); }
+.been-inner { display: grid; gap: var(--s-3); padding-block: var(--s-5); }
 @media (min-width: 52rem) { .been-inner { grid-template-columns: 10rem 1fr; align-items: center; } }
 .been h2 { font-weight: 400; }
-.marquee { overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
-.marquee-track { display: flex; gap: var(--s-6); width: max-content; padding: 0; list-style: none; animation: marquee 50s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(calc(-50% - var(--s-6) / 2)); } }
-.marquee-track img { height: var(--s-5); width: auto; filter: grayscale(1) brightness(1.4) contrast(0.9); opacity: 0.7; transition: opacity var(--d-fast); }
-.marquee-track img:hover { opacity: 1; filter: none; }
-
 /* Sticky content zone */
 .zone { position: relative; border-top: var(--b-line); }
 .zone-bg {
@@ -243,25 +382,292 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 }
 .bridge-big { font-family: var(--f-display); font-size: var(--t-2xl); font-weight: 400; line-height: 1; color: var(--c-text); }
 
-/* Projects */
-.builds { padding: 0; list-style: none; border-top: var(--b-line); }
-.build {
+
+/* Projects: cartridges */
+.carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--s-6) var(--s-5); padding: 0; list-style: none; }
+.cart-slot { display: flex; }
+.cart {
+  --cart-bg: color-mix(in srgb, var(--c-zone) calc(var(--zone-t, 0) * 100%), var(--c-bg));
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s steps(3);
+}
+.cart-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 var(--s-3) var(--s-3);
+  background: var(--c-card);
+  border: 2px solid var(--c-line);
+  box-shadow: 5px 5px 0 var(--c-bg-deep);
+}
+/* the corner cut, stepped like a pixel */
+.cart-body::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  background: var(--cart-bg);
+  border-left: 2px solid var(--c-line);
+  border-bottom: 2px solid var(--c-line);
+}
+.cart-grip { display: flex; align-items: center; gap: var(--s-3); height: 30px; padding-right: 22px; }
+.cart-no { font-family: var(--f-display); font-size: var(--t-md); line-height: 1; color: var(--c-accent); }
+.cart-ridges { flex: 1; height: 14px; background: repeating-linear-gradient(transparent 0 2px, var(--c-line) 2px 4px); }
+.cart-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) var(--s-3);
+  background: var(--c-bg-deep);
+  border: 1px solid var(--c-line);
+}
+.cart-art { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--c-bg); border: 1px solid var(--c-line); }
+.cart-art img, .cart-art video { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85); transition: filter var(--d-base) var(--ease); }
+.cart-art-none {
   display: grid;
-  grid-template-columns: 4rem 1fr;
-  gap: var(--s-1) var(--s-3);
-  padding-block: var(--s-3);
-  border-bottom: var(--b-line);
+  place-items: center;
+  height: 100%;
+  font-family: var(--f-display);
+  font-size: var(--t-3xl, 3rem);
+  color: var(--c-accent);
+  background:
+    linear-gradient(color-mix(in srgb, var(--c-line) 50%, transparent) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, color-mix(in srgb, var(--c-line) 50%, transparent) 1px, transparent 1px) 0 0 / 10px 10px;
 }
-.build-title { font-weight: 500; text-decoration: none; }
-.build-sum, .build-stack { grid-column: 2; color: var(--c-muted); font-size: var(--t-sm); }
-@media (min-width: 52rem) {
-  .build { grid-template-columns: 4rem 16rem 1fr 12rem; align-items: baseline; }
-  .build-sum, .build-stack { grid-column: auto; }
-  .build-stack { text-align: right; }
+.cart-year { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-on-accent); background: var(--c-accent); }
+.cart-title { font-weight: 600; font-size: var(--t-md); line-height: var(--lh-snug); color: var(--c-text); }
+.cart-sum {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: var(--t-sm);
+  color: var(--c-muted);
 }
+.cart-stack { margin-top: auto; color: var(--c-muted); }
+/* the connector: a narrower tab under the body with a row of contacts */
+.cart-pins {
+  height: 16px;
+  margin: -2px var(--s-5) 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--c-accent) 45%, var(--c-card)) 4px 10px) 4px 3px / calc(100% - 8px) 9px no-repeat,
+    var(--c-card);
+  border: 2px solid var(--c-line);
+  border-top: 0;
+  box-shadow: 5px 5px 0 var(--c-bg-deep);
+  transition: background-color var(--d-fast) ease;
+}
+.cart:hover, .cart:focus-visible { transform: translateY(-6px); }
+.cart:hover .cart-body, .cart:focus-visible .cart-body { border-color: var(--c-accent); }
+.cart:hover .cart-body::before, .cart:focus-visible .cart-body::before { border-color: var(--c-accent); }
+.cart:hover .cart-art img, .cart:hover .cart-art video { filter: none; }
+.cart:hover .cart-pins, .cart:focus-visible .cart-pins {
+  border-color: var(--c-accent);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 4px, var(--c-accent) 4px 10px) 4px 3px / calc(100% - 8px) 9px no-repeat,
+    var(--c-card);
+}
+@media (prefers-reduced-motion: reduce) { .cart { transition: none; } }
 
 /* Experience */
 .timeline { padding: 0; list-style: none; }
+/*
+ * Under the TV each experience is a digital ticket, at most 80% wide (less on
+ * big screens), fed into the TV's slot; it snaps with its top just under the lip.
+ * Stub on the left (ticket number, dates, barcode), a perforation with notches,
+ * the role on the right, all over a faint pixel grid.
+ */
+.tv-run { --ticket-w: min(88%, 50.5rem); } /* ticket width, shared with the TV's slot and the corrupted ticket */
+.tv-run .tk { padding: 0; list-style: none; }
+/* the hold: a ticket sticks at the slot for one step of scrolling per extra photo */
+.tv-run .hold { --step: 150px; list-style: none; }
+/* the hold's extra scroll is a spacer, not padding: sticky can't travel into padding */
+.tv-run .hold::after { content: ''; display: block; height: calc((var(--photos) - 1) * var(--step)); }
+.tv-run .hold > .tk { position: sticky; top: var(--tv-stop, 0px); z-index: 1; }
+.tv-run .timeline { display: grid; gap: var(--s-4); padding: 0 0 var(--s-4); counter-reset: tkt; }
+.tv-run .tk > li {
+  --stub: 8.5rem;
+  z-index: 1; /* over the slot's opening */
+  margin-inline: auto;
+  width: var(--ticket-w);
+  grid-template-columns: var(--stub) var(--s-3) 1fr;
+  padding: calc(var(--s-4) - 4px) var(--s-4) calc(var(--s-4) - 4px) 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--c-line) 35%, transparent) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, color-mix(in srgb, var(--c-line) 35%, transparent) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--c-card);
+  border: 1px solid var(--c-line);
+  box-shadow: 4px 4px 0 var(--c-bg-deep);
+  counter-increment: tkt;
+  scroll-margin-top: var(--tv-stop, 0px);
+}
+/* perforation between stub and body */
+.tv-run .tk > li::before {
+  display: block;
+  top: 10px;
+  bottom: 10px;
+  left: calc(var(--stub) + var(--s-3) / 2);
+  border-left: 2px dashed var(--c-line);
+}
+/* square notches punched out of the top and bottom edge at the perforation */
+.tv-run .tk > li::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: calc(var(--stub) + var(--s-3) / 2 - 5px);
+  width: 12px;
+  background: linear-gradient(var(--c-bg) 0 8px, transparent 8px calc(100% - 8px), var(--c-bg) calc(100% - 8px));
+  pointer-events: none;
+}
+.tv-run .tk > li :deep(.entry-dot) { display: none; }
+.tv-run .tk > li :deep(.entry-when) {
+  grid-column: 1;
+  align-self: stretch;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--s-4);
+  text-align: left;
+}
+.tv-run .tk > li :deep(.entry-when)::before {
+  content: 'TKT-' counter(tkt, decimal-leading-zero);
+  margin-bottom: var(--s-2);
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--c-accent);
+}
+/* barcode at the foot of the stub */
+.tv-run .tk > li :deep(.entry-when)::after {
+  content: '';
+  margin-top: auto;
+  height: 22px;
+  width: 100%;
+  max-width: 6.5rem;
+  background: repeating-linear-gradient(90deg, var(--c-muted) 0 2px, transparent 2px 3px, var(--c-muted) 3px 4px, transparent 4px 7px, var(--c-muted) 7px 10px, transparent 10px 12px);
+  opacity: 0.55;
+}
+.tv-run .tk > li :deep(.entry-body) { grid-column: 3; }
+/* small screens: the ticket stacks in rows; stub on top, tear line across, role below */
+@media (max-width: 52rem) {
+  .tv-run { --ticket-w: 100%; }
+  .tv-run .hold::after { display: none; }
+  .tv-run .hold > .tk { position: static; }
+  .tv-run .tk > li { grid-template-columns: 1fr; gap: 0; padding: 0; }
+  .tv-run .tk > li::before, .tv-run .tk > li::after { display: none; }
+  .tv-run .tk > li :deep(.entry-when) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    border-bottom: 2px dashed var(--c-line);
+  }
+  .tv-run .tk > li :deep(.entry-when)::before { margin: 0; }
+  .tv-run .tk > li :deep(.entry-when)::after { order: 9; flex-basis: 100%; margin: var(--s-1) 0 0; width: 100%; max-width: none; height: 18px; } /* barcode across the whole stub */
+  .tv-run .tk > li :deep(.entry-body) { position: relative; grid-column: 1; padding: var(--s-4); }
+  /* notches punched into the side edges at the tear line */
+  .tv-run .tk > li :deep(.entry-body)::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: -1px;
+    right: -1px;
+    height: 12px;
+    background: linear-gradient(90deg, var(--c-bg) 0 8px, transparent 8px calc(100% - 8px), var(--c-bg) calc(100% - 8px));
+    pointer-events: none;
+  }
+}
+
+
+/*
+ * The 6th experience as a corrupted ticket: split colours, slices that jump
+ * sideways, an unreadable number, dead pixels eating it from the bottom.
+ * Hover spawns the "View Full Changelog!" block.
+ */
+.changelog { position: relative; display: block; max-height: 9.5rem; overflow: hidden; color: inherit; text-decoration: none; }
+.changelog-peek { opacity: 0.8; pointer-events: none; padding-bottom: 0; }
+.changelog-peek > li {
+  text-shadow: -2px 0 rgb(255 42 109 / 0.55), 2px 0 rgb(41 231 255 / 0.55);
+  filter: saturate(0.4);
+  animation: corrupt 2.6s steps(1) infinite;
+}
+.changelog-peek > li :deep(.entry-when)::before { content: 'TKT-\2588?'; color: #ff2a6d; }
+.changelog:hover .changelog-peek > li, .changelog:focus-visible .changelog-peek > li { animation-duration: 0.9s; }
+@keyframes corrupt {
+  0%, 100% { transform: none; clip-path: none; }
+  8% { transform: translateX(-6px); clip-path: inset(12% 0 64% 0); }
+  9% { transform: none; clip-path: none; }
+  41% { transform: translateX(5px) skewX(-6deg); clip-path: inset(48% 0 30% 0); }
+  43% { transform: none; clip-path: none; }
+  72% { transform: translateX(-3px); }
+  73% { transform: none; }
+}
+/* static over the ticket */
+.changelog::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--ticket-w);
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.22) 2px 3px);
+}
+/* dead pixels, over the ticket only */
+.veil { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--ticket-w); transform: translateX(-50%); display: grid; grid-template-columns: repeat(32, 1fr); grid-template-rows: repeat(6, 1fr); pointer-events: none; }
+.veil span.on { background: color-mix(in srgb, var(--c-zone) calc(var(--zone-t, 0) * 100%), var(--c-bg)); }
+.veil span.on:nth-child(29n) { background: color-mix(in srgb, #ff2a6d 35%, var(--c-bg)); }
+.veil span.on:nth-child(37n) { background: color-mix(in srgb, #29e7ff 30%, var(--c-bg)); }
+.changelog-block {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  font-weight: 400;
+  color: var(--c-bg-deep);
+  background: var(--c-accent);
+  box-shadow: 4px 4px 0 var(--c-bg-deep);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.24s steps(4);
+}
+.changelog-block > svg:not(.pop) { fill: currentColor; image-rendering: pixelated; }
+.pop {
+  position: absolute;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 var(--c-bg-deep));
+  transition: transform 0.2s steps(2);
+}
+.pop-bang { left: -20px; top: -24px; transform: rotate(-14deg); }
+.pop-ask { right: -18px; top: -22px; transform: rotate(12deg); }
+.pop-bang .pop-bg { fill: #f5c542; }
+.pop-ask .pop-bg { fill: #efe3cf; }
+.pop-fg { fill: var(--c-bg-deep); }
+/* a little wiggle once the block has popped up */
+.changelog:hover .pop-bang { transform: rotate(-20deg) translateY(-2px); transition-delay: 0.24s; }
+.changelog:hover .pop-ask { transform: rotate(18deg) translateY(-2px); transition-delay: 0.3s; }
+.changelog:hover .changelog-block, .changelog:focus-visible .changelog-block { transform: translate(-50%, -50%) scale(1); }
+/* no hover on touch screens: the block is simply there */
+@media (hover: none) { .changelog-block { transform: translate(-50%, -50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .changelog-block { transition: none; } .changelog-peek > li { animation: none; } }
 .toolkit { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: var(--b-dash); }
 .toolkit span { color: var(--c-text); }
 

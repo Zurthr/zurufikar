@@ -10,6 +10,58 @@ html {
   scroll-padding-top: calc(var(--nav-h) + var(--zone-bar-h) + var(--s-3));
 }
 
+/*
+ * Scrollbars. Only the page itself shows one: a blocky grey thumb, lit from
+ * the top left. Anything scrolling inside the
+ * page (panels, lists, code) still scrolls, just without a visible bar.
+ */
+body *,
+body *::before,
+body *::after {
+  scrollbar-width: none;
+}
+body *::-webkit-scrollbar {
+  display: none;
+}
+html::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+html::-webkit-scrollbar-track {
+  background: var(--c-bg-deep);
+  box-shadow: inset 2px 0 0 #000;
+}
+html::-webkit-scrollbar-thumb {
+  /*
+   * grey, lit from the top left, in hard pixel steps rather than smooth
+   * gradients: 3px light bands along the top and left edges, over four
+   * flat bands that darken towards the bottom
+   */
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 3px, rgb(255 255 255 / 0.1) 3px 6px, transparent 6px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.22) 0 3px, rgb(255 255 255 / 0.1) 3px 6px, transparent 6px),
+    linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--c-line)) 0 25%, var(--c-line) 25% 50%, color-mix(in srgb, #000 18%, var(--c-line)) 50% 75%, color-mix(in srgb, #000 34%, var(--c-line)) 75%);
+  border: 2px solid #000;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 3px, rgb(255 255 255 / 0.14) 3px 6px, transparent 6px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.3) 0 3px, rgb(255 255 255 / 0.14) 3px 6px, transparent 6px),
+    linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--c-line)) 0 25%, color-mix(in srgb, #fff 10%, var(--c-line)) 25% 50%, color-mix(in srgb, #000 10%, var(--c-line)) 50% 75%, color-mix(in srgb, #000 26%, var(--c-line)) 75%);
+}
+html::-webkit-scrollbar-corner {
+  background: var(--c-bg-deep);
+}
+html::-webkit-scrollbar-button {
+  display: none;
+}
+/* Firefox draws its own shape; it gets the colours only */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--c-line) var(--c-bg-deep);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

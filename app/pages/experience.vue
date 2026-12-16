@@ -5,6 +5,7 @@ const groups = computed(() => {
   for (const s of data.value!.skills) m.set(s.group, [...(m.get(s.group) ?? []), s.name])
   return [...m]
 })
+const places = computed(() => groupExperiences(data.value!.experiences))
 usePageMeta({ title: 'Experience', description: `Work history of ${data.value!.profile.name}, newest first.` })
 </script>
 
@@ -17,7 +18,7 @@ usePageMeta({ title: 'Experience', description: `Work history of ${data.value!.p
     </header>
 
     <ol class="timeline">
-      <TimelineEntry v-for="(e, i) in data!.experiences" :key="e.id" :item="e" :current="i === 0 && !e.end" />
+      <TimelineEntry v-for="(g, i) in places" :key="g.key" :group="g" :current="i === 0 && !g.end" />
     </ol>
 
     <section class="section" aria-labelledby="skills-title">
@@ -34,7 +35,7 @@ usePageMeta({ title: 'Experience', description: `Work history of ${data.value!.p
       <SectionHead id="cert-title" index="B" title="Certifications and awards" />
       <ul class="certs">
         <li v-for="c in data!.certifications" :key="c.id">
-          <span class="label">{{ fmtMonth(c.date) }}</span>
+          <span class="label">{{ c.date ? fmtMonth(c.date) : '' }}</span>
           <span>{{ c.title }}</span>
           <span class="muted">{{ c.issuer }}</span>
         </li>

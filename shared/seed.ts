@@ -7,6 +7,7 @@
 import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill, Tag } from './types'
 
 export const profile: Profile = {
+  theme: '1.0',
   name: 'Zur',
   headline: 'Looking to [optimize|automate|untangle|ship|scale] [complex solutions|repetitive workflows|messy data|smart AI products|data pipelines] with [simple work].',
   role: 'AI Ops and Data Engineer', // CONFIRM: CV says Software Engineer
@@ -36,19 +37,28 @@ const TAG = { trainee: 1, contract: 2, intern: 3, partTime: 4, org: 5 } as const
 const exp = (x: Omit<Experience, 'id' | 'sort' | 'featured' | 'cover' | 'tag_id' | 'tag'> & Partial<Pick<Experience, 'featured' | 'cover' | 'tag_id'>>): Experience => ({ id: ++e, sort: e, featured: false, cover: null, tag_id: null, ...x })
 
 export const experiences: Experience[] = [
-  exp({ role: 'AI Ops and Data Engineer', tag_id: TAG.trainee, organisation: 'Huawei', location: 'Jakarta', mode: 'onsite', start: '2026-10', end: null, bullets: [] }),
-  exp({ role: 'Quality Assurance Engineer', tag_id: TAG.contract, organisation: 'FWD Insurance SG', location: 'Singapore', mode: 'remote', start: '2026-08', end: '2026-10', bullets: [] }),
-  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'Turkish Aerospace', location: 'Ankara', mode: 'onsite', start: '2026-06', end: '2026-07', bullets: [] }), // CONFIRM: overlaps SKK Migas; what can be named
-  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'SKK Migas', location: 'Jakarta', mode: 'hybrid', start: '2026-03', end: '2026-07', bullets: ['Built a natural language interface for querying operational analytics.'] }), // CONFIRM: wording allowed
-  exp({ role: 'Lead Coordinator, data warehouse, BI and data mining', tag_id: TAG.partTime, organisation: 'DASPRO Laboratory', location: 'Bandung', mode: 'onsite', start: '2025-03', end: '2026-07', bullets: ['Led the Data Mining practicum for over 900 students at Telkom University, coordinating with lecturers, laboratories and the dean of FRI.'] }),
-  exp({ role: 'Software Engineer', tag_id: TAG.intern, organisation: 'Bank Indonesia', location: 'Jakarta', mode: 'onsite', start: '2025-07', end: '2025-09', bullets: ["Built the front office of Portal Data External as a Vue single-page app, in the Data and Innovation Department.", 'Earned extension offers and the best participant award at a design thinking event.'] }),
-  exp({ role: 'President', tag_id: TAG.org, organisation: 'Student English Society, Telkom University', location: 'Bandung', mode: 'onsite', start: '2024-12', end: '2025-11', bullets: ['Led a full rebrand of the society and the build of its own website.'] }),
-  exp({ role: 'Talent Management Team Lead', tag_id: TAG.org, organisation: 'AIESEC in NTU', location: 'Singapore', mode: 'onsite', start: '2024-08', end: '2025-01', bullets: ['Ran weekly local committee meetings and worked with outgoing exchange to reach 200+ NTU exchange participants.'] }),
-  exp({ role: 'IISMA Student Representative', tag_id: TAG.org, organisation: 'NTU', location: 'Singapore', mode: 'onsite', start: '2024-03', end: '2025-01', bullets: ["Led the NTU IISMA awardees, coordinating with the ministry's IISMA office, GEM NTU and the Indonesian Embassy in Singapore."] }),
+  // Roles and dates follow LinkedIn; bullets keep the CV's numbers
+  exp({ role: "AI Ops Engineer", tag_id: TAG.trainee, organisation: "Huawei", location: "Jakarta", mode: "onsite", start: "2026-11", end: null, bullets: ["Data engineering for AI operations: processing, validating and integrating data so it stays reliable.", "Helps deploy and monitor data-driven solutions with cross-functional teams, and reports on data quality."] }),
+  exp({ role: "Software Quality Assurance Engineer", tag_id: TAG.contract, organisation: "FWD Insurance SG", location: "Singapore", mode: "remote", start: "2026-08", end: "2026-11", bullets: ["Manual, functional, regression, API and UAT testing of insurance web apps and IBM iSeries systems.", "Tracked defects in Jira and kept test cases and evidence in Confluence through to release."] }),
+  exp({ role: "Software Engineer", tag_id: TAG.intern, organisation: "Turkish Aerospace", location: "Ankara", mode: "onsite", start: "2026-06", end: "2026-08", bullets: ["R&D on software for a fighter aircraft program, building and testing components in Python and Rust.", "Prototyping, validation, debugging and performance analysis with the engineering teams; details under NDA."] }),
+  exp({ role: "Software Engineer", tag_id: TAG.intern, organisation: "SKK Migas", location: "Jakarta", mode: "hybrid", start: "2026-03", end: "2026-08", bullets: ["Researched an AI-assisted cost-recovery framework, then joined to lead its design and build for national energy financial supervisors.", "Replaced fixed dashboards with natural language querying: 60% faster time-to-insight for non-technical users.", "Built a backend-for-frontend that puts critical financial anomalies first: 124% more responsive."] }),
+  exp({ role: "Brand Ambassador", tag_id: TAG.contract, organisation: "BCA Digital", location: "Jakarta", mode: null, start: "2025-12", end: "2026-05", bullets: ["Brand ambassador for blu by BCA Digital."] }),
+  exp({ role: "Data Mining Practicum Coordinator", tag_id: TAG.partTime, organisation: "DASPRO Laboratory", location: "Bandung", mode: "hybrid", start: "2025-03", end: "2025-08", bullets: ["Ran Telkom University's 2025 Data Mining practicum for 600+ Information Systems students, supervising 25 assistants.", "Curated modules on preprocessing, modelling and visualisation; new feedback surveys lifted satisfaction 47% over 2024."] }),
+  exp({ role: "Data Warehouse Practicum Coordinator", tag_id: TAG.partTime, organisation: "DASPRO Laboratory", location: "Bandung", mode: null, start: "2025-09", end: "2026-01", bullets: ["Coordinated data warehousing, ETL (Pentaho) and Power BI practicums for 600+ students, supervising 16 assistants.", "Set up scheduling and document systems that cut clashes for lecturers and students."] }),
+  exp({ role: "Software Engineer", tag_id: TAG.intern, organisation: "Bank Indonesia", location: "Jakarta", mode: "onsite", start: "2025-07", end: "2025-10", bullets: ["Led front-end architecture for the External Data Portal: a Vue and Node.js single-page app for secure public access to national financial data.", "Cut user access steps by 50% and improved page load times by 140%.", "Earned extension offers and the best participant award at a design thinking event."] }),
+  exp({ role: "President", tag_id: TAG.org, organisation: "Student English Society, Telkom University", location: "Bandung", mode: "hybrid", start: "2024-10", end: "2025-11", bullets: ["Led a 400+ member society running 25 concurrent projects, through a full rebrand and its own website.", "Moved the community onto Discord and WhatsApp, with n8n automations for its workflows."] }),
+  exp({ role: "Talent Management Team Lead", tag_id: TAG.org, organisation: "AIESEC in NTU", location: "Singapore", mode: "onsite", start: "2024-08", end: "2024-12", bullets: ["Ran and emceed weekly committee meetings, and worked with outgoing exchange to reach 200+ NTU exchange participants.", "Coordinated joint initiatives with other AIESEC chapters."] }),
+  exp({ role: "IISMA Student Representative", tag_id: TAG.org, organisation: "NTU", location: "Singapore", mode: "onsite", start: "2024-03", end: "2025-02", bullets: ["Selected from 15,200+ applicants for the fully funded IISMA scholarship.", "Represented the NTU awardees, coordinating with NTU, IISMA management and the Indonesian Embassy.", "Automated scholarship admin with Google Sheets and Apps Script, cutting manual reporting work."] }),
+  exp({ role: "Head of Financing and Community Services", tag_id: TAG.org, organisation: "Student English Society, Telkom University", location: "Bandung", mode: null, start: "2023-10", end: "2024-10", bullets: ["Led the financing and community services team, creating outgoing community service programs."] }),
+  exp({ role: "GNU SES 2024 Project Manager", tag_id: TAG.org, organisation: "Student English Society, Telkom University", location: "Bandung", mode: null, start: "2024-01", end: "2024-03", bullets: [] }),
+  exp({ role: "Competition Handling Staff, TACES 2023", tag_id: TAG.org, organisation: "Student English Society, Telkom University", location: "Bandung", mode: null, start: "2023-09", end: "2023-12", bullets: [] }),
 ]
 
+/** Id of the newest role at an organisation, for tying projects and posts to it */
+const expAt = (org: string) => experiences.filter((x) => x.organisation === org).sort((a, b) => b.start.localeCompare(a.start))[0]?.id ?? null
+
 let p = 0
-const proj = (x: Omit<Project, 'id' | 'sort' | 'images' | 'kind'> & { images?: string[]; kind?: Project['kind'] }): Project => ({ id: ++p, sort: p, images: [], kind: 'project', ...x })
+const proj = (x: Omit<Project, 'id' | 'sort' | 'images' | 'kind' | 'experience_id' | 'experience' | 'posts'> & { images?: string[]; kind?: Project['kind']; experience_id?: number | null }): Project => ({ id: ++p, sort: p, images: [], kind: 'project', experience_id: null, ...x })
 
 export const projects: Project[] = [
   proj({
@@ -67,6 +77,7 @@ export const projects: Project[] = [
   proj({
     slug: 'nl-analytics',
     kind: 'experience',
+    experience_id: expAt('SKK Migas'),
     title: 'Natural language analytics',
     summary: 'An interface for asking questions of analytics data in plain language.',
     problem: null, // CONFIRM with SKK Migas what can be said
@@ -81,6 +92,7 @@ export const projects: Project[] = [
   proj({
     slug: 'portal-data-external',
     kind: 'experience',
+    experience_id: expAt('Bank Indonesia'),
     title: 'Portal Data External',
     summary: "The front office of Bank Indonesia's external data portal, where outside users reach monetary data.",
     problem: 'External users needed one fast, clear way to find and download published monetary data.',
@@ -122,19 +134,43 @@ The pixel font, the Minecraft line, and the idea of a journey from creations to 
     tags: ['meta'],
     status: 'published',
     published_at: '2026-12-12',
+    project_id: null,
+    experience_id: null,
   },
 ]
 
+// From the August 2026 CV. The home toolkit line shows the first 12 by order outside Focus,
+// so Focus comes first, then the headline tools (TOP), then the rest in group order.
+const TOP = ["Vue", "Nuxt", "React", "Laravel", "Python", "SQL", "PySpark", "Power BI", "Figma", "Framer", "Cypress", "OWASP"]
 let s = 0
-const sk = (group: string, names: string[]): Skill[] => names.map((name) => ({ id: ++s, name, group, sort: s }))
+const sk = (group: string, names: string[]): Skill[] => names.map((name) => ({ id: ++s, name, group, sort: 0 }))
 
 export const skills: Skill[] = [
-  ...sk('Focus', ['AI products', 'Data engineering', 'Full-stack', 'UI design']),
-  ...sk('Tools', ['Vue', 'Nuxt', 'Laravel', 'React', 'Python', 'SQL', 'Tableau', 'Framer']),
-]
+  ...sk("Focus", ["AI products", "Data engineering", "Full-stack", "UI design"]),
+  ...sk("Software engineering", ["Vue", "Nuxt", "React", "Next.js", "Node.js", "Laravel", "REST APIs", "SPA architecture", "Secure coding"]),
+  ...sk("Data and BI", ["Python", "SQL", "Pandas", "PySpark", "Scikit-learn", "Pentaho ETL", "Dimensional modelling (Kimball)", "Azure SQL", "Power BI", "Looker Studio", "Tableau"]),
+  ...sk("UI/UX", ["Figma", "Framer", "Wireframing", "Prototyping", "Design systems"]),
+  ...sk("Testing and security", ["Cypress", "Selenium", "Laravel Dusk", "Jest", "Jenkins", "ESLint", "OWASP"]),
+  ...sk("Methods", ["Agile/Scrum", "Extreme Programming", "SDLC", "Root cause analysis", "COBIT"]),
+  ...sk("Languages", ["English (IELTS 8.0, C2)", "Indonesian (native)"]),
+].map((x, i) => ({ ...x, sort: x.group === 'Focus' ? i + 1 : TOP.includes(x.name) ? TOP.indexOf(x.name) + 10 : 100 + i }))
+  .sort((a, b) => a.sort - b.sort)
 
-// CONFIRM: add from the CV
-export const certifications: Certification[] = []
+// From the August 2026 CV. Awards carry only a year (YYYY); certifications a month.
+export const certifications: Certification[] = [
+  { id: 1, title: "GDE Certification, Associate (Agent Development Engineer)", issuer: "Huawei", date: "2026-12", kind: "certification" },
+  { id: 2, title: "PrePosition Competence Certification for Maintenance Service", issuer: "Huawei", date: "2026-11", kind: "certification" },
+  { id: 3, title: "Cyber Security Certificate for Service Work", issuer: "Huawei", date: "2026-11", kind: "certification" },
+  { id: 4, title: "GDE Certification, Entry Level (Application Orchestrator, Network Assurance and O&M)", issuer: "Huawei", date: "2026-11", kind: "certification" },
+  { id: 5, title: "Certified System Analyst", issuer: "BNSP, Indonesian National Professional Certification Board", date: "2025-11", kind: "certification" },
+  { id: 6, title: "Student Leadership and Management Training (LKMM basic and intermediate)", issuer: "Indonesian Ministry of Education", date: "2025-02", kind: "certification" },
+  { id: 7, title: "IELTS Academic 8.0 of 9.0 (C2, proficient user)", issuer: "IDP", date: "2023-03", kind: "certification" },
+  { id: 8, title: "3rd place, Expo Capstone Project FRI, of 265 teams (AKSARA)", issuer: "Telkom University", date: "2026-01", kind: "award" },
+  { id: 9, title: "Guest speaker, Telkom Open House", issuer: "Telkom University", date: "2025", kind: "award" },
+  { id: 10, title: "Speaker, Training for Trainers 2025", issuer: "Telkom University Education Movement (TEAM)", date: "2025-02", kind: "award" },
+  { id: 11, title: "Best Presenter, IISMA Culturise, representing IISMA NTU", issuer: "IISMA", date: "2024", kind: "award" },
+  { id: 12, title: "IISMA awardee, one of 40 from Telkom University", issuer: "Indonesian Ministry of Education", date: "2024", kind: "award" },
+]
 
 // From the old site's recommendations table
 export const recommendations: Recommendation[] = [

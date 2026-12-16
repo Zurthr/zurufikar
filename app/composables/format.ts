@@ -4,6 +4,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const fmtMonth = (ym: string | null) => {
   if (!ym) return 'Present'
   const [y, m] = ym.split('-')
+  if (!m) return y! // year only
   return `${MONTHS[Number(m) - 1]} ${y}`
 }
 

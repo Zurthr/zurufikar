@@ -3,7 +3,7 @@
  * sizes or durations in component styles.
  */
 :root {
-  /* Colour */
+  /* Colour: palette 1.0. The active palette (shared/palettes.ts) is written over these by app.vue */
   --c-bg: #1e252b;
   --c-card: #273038;
   --c-line: #3a4650;
@@ -86,3 +86,4 @@
     --d-slow: 0ms;
   }
 }
+

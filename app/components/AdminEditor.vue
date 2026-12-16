@@ -18,7 +18,7 @@ const fromForm = (f: Field, v: unknown): unknown => {
   const lines = () => String(v ?? '').split('\n').map((s) => s.trim()).filter(Boolean)
   if (f.type === 'list' || f.type === 'images') return lines()
   if (f.type === 'links') return lines().map((l) => { const [label, ...u] = l.split('|'); return { label: label!.trim(), url: u.join('|').trim() } })
-  if (f.type === 'number' || f.type === 'tag') return v === '' || v === null ? null : Number(v)
+  if (f.type === 'number' || f.type === 'tag' || f.type === 'ref') return v === '' || v === null ? null : Number(v)
   if (f.type === 'bool') return !!v
   return v === '' ? null : v
 }
@@ -90,6 +90,31 @@ async function recolor(t: Tag, color: string) {
   if (err) { t.color = prev; error.value = err.message }
 }
 
+/* Links to other tables (a project's role, a post's project): options grouped like the lists */
+type Opt = { id: number; label: string }
+const refOpts = reactive<Record<string, { group: string; opts: Opt[] }[]>>({})
+const suggestions = reactive<Record<string, string[]>>({})
+onMounted(async () => {
+  for (const f of props.def.fields) {
+    if (f.type === 'ref' && f.ref) {
+      const r = f.ref
+      const { data, error: err } = await props.sb.from(r.table).select(r.select).order(r.order.col, { ascending: r.order.asc })
+      if (err) { error.value = err.message; continue }
+      const groups = new Map<string, Opt[]>()
+      for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {
+        if (props.def.table === r.table && row.id === props.row?.id) continue
+        const g = r.group ? String(row[r.group] ?? '') : ''
+        groups.set(g, [...(groups.get(g) ?? []), { id: Number(row.id), label: r.label(row) }])
+      }
+      refOpts[f.key] = [...groups].map(([group, opts]) => ({ group, opts }))
+    }
+    if (f.suggest) {
+      const { data } = await props.sb.from(f.suggest.table).select(f.suggest.col)
+      suggestions[f.key] = [...new Set(((data ?? []) as Record<string, unknown>[]).map((r) => String(r[f.suggest!.col] ?? '')).filter(Boolean))].sort()
+    }
+  }
+})
+
 const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''), { async: false }) : ''))
 </script>
 
@@ -146,6 +171,19 @@ const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''
           <UiButton type="button" @click="addTag(f)">Add tag</UiButton>
         </div>
       </FormField>
+      <FormField v-else-if="f.type === 'ref'" :id="`f-${f.key}`" :label="f.label" :hint="f.hint">
+        <select :id="`f-${f.key}`" v-model="form[f.key]">
+          <option value="">None</option>
+          <template v-for="g in refOpts[f.key] ?? []" :key="g.group">
+            <optgroup v-if="g.group" :label="g.group">
+              <option v-for="o in g.opts" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </optgroup>
+            <template v-else>
+              <option v-for="o in g.opts" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </template>
+          </template>
+        </select>
+      </FormField>
       <FormField v-else-if="f.type === 'markdown'" :id="`f-${f.key}`" :label="f.label" hint="Markdown. Use the preview to check it before publishing.">
         <div class="md-tabs">
           <button type="button" :aria-pressed="!preview" @click="preview = false">Write</button>
@@ -165,7 +203,11 @@ const html = computed(() => (preview.value ? marked.parse(String(form.body ?? ''
           v-model="form[f.key]"
           :type="f.type === 'number' ? 'number' : f.type === 'month' ? 'month' : f.type === 'date' ? 'date' : 'text'"
           :required="f.required"
+          :list="f.suggest ? `dl-${f.key}` : undefined"
         >
+        <datalist v-if="f.suggest" :id="`dl-${f.key}`">
+          <option v-for="v in suggestions[f.key] ?? []" :key="v" :value="v" />
+        </datalist>
         <div v-if="f.type === 'image'" class="upload">
           <input type="file" accept="image/*,video/mp4,application/pdf" :aria-label="`Upload ${f.label}`" @change="upload(f, $event)">
           <img v-if="form[f.key] && !isVideo(String(form[f.key])) && !String(form[f.key]).endsWith('.pdf')" :src="String(form[f.key])" alt="" class="thumb">

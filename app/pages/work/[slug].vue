@@ -34,7 +34,21 @@ usePageMeta({ title: p.value.title, description: p.value.summary, image: p.value
       <div v-if="p.problem"><dt class="label">Problem</dt><dd>{{ p.problem }}</dd></div>
       <div v-if="p.role"><dt class="label">My role</dt><dd>{{ p.role }}</dd></div>
       <div v-if="p.result"><dt class="label">Result</dt><dd>{{ p.result }}</dd></div>
+      <div v-if="p.experience">
+        <dt class="label">Built during</dt>
+        <dd>
+          <NuxtLink :to="`/experience#exp-${p.experience.id}`" class="exp-link">{{ p.experience.role }}, {{ p.experience.organisation }}</NuxtLink>
+          <span class="exp-when label">{{ fmtMonth(p.experience.start) }} → {{ fmtMonth(p.experience.end) }}</span>
+          <span v-if="p.experience.tag" class="tag-chip" :style="{ '--tag': p.experience.tag.color }">{{ p.experience.tag.name }}</span>
+        </dd>
+      </div>
       <div v-if="p.year"><dt class="label">Year</dt><dd>{{ p.year }}</dd></div>
+      <div v-if="p.posts?.length">
+        <dt class="label">Writing</dt>
+        <dd class="writing">
+          <NuxtLink v-for="w in p.posts" :key="w.id" :to="`/blog/${w.slug}`">{{ w.title }} →</NuxtLink>
+        </dd>
+      </div>
     </dl>
 
     <div v-if="p.images.length" class="gallery">
@@ -53,6 +67,8 @@ usePageMeta({ title: p.value.title, description: p.value.summary, image: p.value
 </template>
 
 <style scoped>
+.gallery { display: grid; gap: var(--s-3); margin-top: var(--s-6); }
+.gallery img { border: var(--b-line); }
 .stack { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); padding: 0; list-style: none; }
 .media { margin-bottom: var(--s-7); }
 .media-frame { position: relative; border: var(--b-line); background: var(--c-bg-deep); }
@@ -61,8 +77,9 @@ usePageMeta({ title: p.value.title, description: p.value.summary, image: p.value
 .facts > div { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: var(--b-dash); }
 @media (min-width: 40rem) { .facts > div { grid-template-columns: 8rem 1fr; } }
 .facts dd { margin: 0; font-size: var(--t-lg); line-height: var(--lh-snug); }
-.gallery { display: grid; gap: var(--s-3); margin-top: var(--s-6); }
-.gallery img { border: var(--b-line); }
+.facts dd .tag-chip { margin-left: var(--s-2); vertical-align: middle; }
+.exp-when { display: block; margin-top: var(--s-1); color: var(--c-muted); }
+.writing { display: grid; gap: var(--s-1); }
 .links { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-6); }
 .next { display: inline-block; margin-top: var(--s-1); font-size: var(--t-xl); font-weight: 600; text-decoration: none; }
 </style>
