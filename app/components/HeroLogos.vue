@@ -97,10 +97,10 @@ onBeforeUnmount(() => { clearTimeout(timer); clearTimeout(swap) })
 .corrupt img { animation: corrupt 0.56s steps(1) both; }
 @keyframes corrupt {
   0% { transform: translateX(0); clip-path: inset(0); opacity: 1; }
-  15% { transform: translateX(-6px); clip-path: inset(20% 0 45% 0); filter: brightness(0) invert(1) drop-shadow(3px 0 0 #ff2d6f) drop-shadow(-3px 0 0 #2de1ff); }
-  30% { transform: translateX(5px) skewX(-12deg); clip-path: inset(55% 0 10% 0); filter: brightness(0) invert(1) drop-shadow(-4px 0 0 #ff2d6f) drop-shadow(4px 0 0 #2de1ff); }
+  15% { transform: translateX(-6px); clip-path: inset(20% 0 45% 0); filter: brightness(0) invert(1) drop-shadow(3px 0 0 #ffb072) drop-shadow(-3px 0 0 #a9d6ff); }
+  30% { transform: translateX(5px) skewX(-12deg); clip-path: inset(55% 0 10% 0); filter: brightness(0) invert(1) drop-shadow(-4px 0 0 #ffb072) drop-shadow(4px 0 0 #a9d6ff); }
   45% { clip-path: inset(0 0 100% 0); opacity: 0; }
-  60% { transform: translateX(4px); clip-path: inset(35% 0 30% 0); opacity: 1; filter: brightness(0) invert(1) drop-shadow(3px 0 0 #2de1ff); }
+  60% { transform: translateX(4px); clip-path: inset(35% 0 30% 0); opacity: 1; filter: brightness(0) invert(1) drop-shadow(3px 0 0 #a9d6ff); }
   78% { transform: translateX(-3px); clip-path: inset(0 0 50% 0); }
   100% { transform: translateX(0); clip-path: inset(0); opacity: 1; }
 }

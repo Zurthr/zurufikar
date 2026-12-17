@@ -2,29 +2,102 @@
 import type { Highlight } from '~/utils/highlights'
 
 /**
- * The hero art: an open window holding a photo of me, with the face band
- * glitching now and then, and three cards tilted around it: projects as
+ * The hero art: an open window holding a photo of me, with a detection box on
+ * my head, and three cards tilted around it: projects as
  * cartridges, experiences as tickets (the first three highlights).
  */
 const props = withDefaults(defineProps<{
   items: Highlight[]
-  photo?: string
+  /** the photo in layers: a background plate, and a cut-out of me on top */
+  background?: string
+  cutout?: string
   name?: string
-  /** where the face sits in the photo, as % of its height: top and band height */
-  faceTop?: number
-  faceHeight?: number
-}>(), { photo: '/Assets/Images/Me.jpg', name: 'Me', faceTop: 16, faceHeight: 30 })
+}>(), {
+  background: '/Assets/Images/Me-bg.jpg',
+  cutout: '/Assets/Images/Me-1.webp',
+  name: 'Me',
+})
 
 /** a highlight with a project page is a cartridge; a role is a ticket */
 const cards = computed(() => props.items.slice(0, 3).map((c) => ({ ...c, cart: c.href.startsWith('/work/') })))
 const noPhoto = ref(false)
-const meEl = ref<HTMLImageElement | null>(null)
-// the image may have failed before the page came alive, so check once mounted too
-onMounted(() => { const i = meEl.value; if (i && i.complete && !i.naturalWidth) noPhoto.value = true })
+const meEl = ref<HTMLImageElement | null>(null) // the background plate
+
+/*
+ * Stray pixels: now and then a single dot breaks off a grey band (or appears near my
+ * head), drifts a few pixels in hard steps and fades. Mostly grey; the ones near my
+ * head are sometimes orange. At most three at once, only while the photo is on screen.
+ */
+type Stray = { id: number; x: number; y: number; dx: number; dy: number; orange: boolean }
+const strays = ref<Stray[]>([])
+let strayId = 0
+let strayTimer: ReturnType<typeof setTimeout> | undefined
+let seen = false
+let io: IntersectionObserver | undefined
+function spawn() {
+  if (seen && strays.value.length < 3) {
+    const r = Math.random()
+    let st: Stray
+    if (r < 0.35) st = { id: ++strayId, x: 17 + Math.random() * 15, y: 2 + Math.random() * 4, dx: 0, dy: 1, orange: false } // off the top-left band, falling
+    else if (r < 0.7) st = { id: ++strayId, x: 62 + Math.random() * 36, y: 2 + Math.random() * 8, dx: Math.random() < 0.5 ? -1 : 0, dy: 1, orange: false } // off the top-right band
+    else st = { id: ++strayId, x: 28 + Math.random() * 44, y: 12 + Math.random() * 22, dx: Math.random() < 0.5 ? -1 : 1, dy: -1, orange: Math.random() < 0.4 } // near my head, rising
+    strays.value.push(st)
+  }
+  strayTimer = setTimeout(spawn, 1100 + Math.random() * 1100)
+}
+const dropStray = (id: number) => { strays.value = strays.value.filter((t) => t.id !== id) }
+onMounted(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !shotEl.value) return
+  io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting })
+  io.observe(shotEl.value)
+  spawn()
+})
+onBeforeUnmount(() => { clearTimeout(strayTimer); io?.disconnect() })
+
+/*
+ * Dotted bits along the photo's edges, one column per 10px, breathing in a wave:
+ * grey ones on the background (behind me): along the bottom, 3 high at the edges and
+ * 1 in the middle, and hanging from the top edge; orange ones on me (2 high at my
+ * edges, none in my middle), cut to my outline.
+ * ME_SPAN: where I touch the photo's bottom edge, as fractions of the photo's width.
+ */
+const ME_SPAN: [number, number] = [0.205, 0.802]
+/* grey dots hanging from the top edge: a short run at the left, a longer one at the
+   right that deepens and runs down the right edge */
+function topRows(x: number, last: boolean) {
+  if (x > 0.17 && x < 0.32) return x > 0.2 && x < 0.27 ? 2 : 1
+  if (x > 0.62) return last ? 5 : x > 0.9 ? 3 : x > 0.78 ? 2 : 1
+  return 0
+}
+const shotEl = ref<HTMLElement | null>(null)
+const nCols = ref(0)
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  const el = shotEl.value
+  if (!el) return
+  const fit = () => { nCols.value = Math.floor(el.clientWidth / 10) }
+  ro = new ResizeObserver(fit); ro.observe(el); fit()
+})
+onBeforeUnmount(() => ro?.disconnect())
+const bits = computed(() => {
+  const n = nCols.value
+  if (!n) return []
+  // the square photo covers a 1 : 1.08 frame, so its sides are cropped evenly
+  const shown = 1 / 1.08, crop = (1 - shown) / 2
+  const a = (ME_SPAN[0] - crop) / shown, b = (ME_SPAN[1] - crop) / shown
+  return Array.from({ length: n }, (_, c) => {
+    const x = (c + 0.5) / n
+    const e = Math.abs(x * 2 - 1)
+    const grey = Math.round(1 + 2 * Math.max(0, (e - 0.35) / 0.65) ** 1.6)
+    const t = x > a && x < b ? Math.abs(((x - a) / (b - a)) * 2 - 1) : -1
+    const orange = t < 0 ? 0 : Math.round(2 * t * t)
+    return { grey, orange, top: topRows(x, c >= n - 2) }
+  })
+})
 </script>
 
 <template>
-  <div class="art" :style="{ '--fy': `${faceTop}%`, '--fh': `${faceHeight}%` }">
+  <div class="art">
     <!-- the cards sit behind and around the window -->
     <NuxtLink
       v-for="(c, i) in cards"
@@ -53,20 +126,39 @@ onMounted(() => { const i = meEl.value; if (i && i.complete && !i.naturalWidth) 
         <span class="tab"><i class="fav" />zuru.jpg<span class="x" aria-hidden="true">×</span></span>
         <span class="lights" aria-hidden="true"><i /><i /><i /></span>
       </figcaption>
-      <div class="shot">
+      <div ref="shotEl" class="shot">
         <template v-if="!noPhoto">
-          <img ref="meEl" class="me" :src="photo" :alt="`Photo of ${name}`" @error="noPhoto = true">
-          <!-- the face band, copied and torn sideways in hard steps -->
-          <span class="face" aria-hidden="true">
-            <img :src="photo" alt="">
-            <img :src="photo" alt="">
+          <!-- back to front: the background, grey bits and stray pixels behind me, me, then the orange bits on me -->
+          <img ref="meEl" class="me" :src="background" alt="" @error="noPhoto = true">
+          <span class="bits bits-g" aria-hidden="true">
+            <span v-for="(c, k) in bits" :key="k" class="col" :style="{ '--d': `${(k % 6) * 0.15}s` }"><i v-for="r in c.grey" :key="r" /></span>
+          </span>
+          <span class="bits bits-top" aria-hidden="true">
+            <span v-for="(c, k) in bits" :key="k" class="col" :style="{ '--d': `${(k % 6) * 0.15}s` }"><i v-for="r in c.top" :key="r" /></span>
+          </span>
+          <span class="strays" aria-hidden="true">
+            <i
+              v-for="t in strays"
+              :key="t.id"
+              :class="{ orange: t.orange }"
+              :style="{ left: `${t.x}%`, top: `${t.y}%`, '--dx': t.dx, '--dy': t.dy }"
+              @animationend="dropStray(t.id)"
+            />
+          </span>
+          <img class="me cutout" :src="cutout" :alt="`Photo of ${name}`">
+          <span class="bits bits-o" aria-hidden="true" :style="{ '--mask': `url(${cutout})` }">
+            <span v-for="(c, k) in bits" :key="k" class="col" :style="{ '--d': `${(k % 6) * 0.15}s` }"><i v-for="r in c.orange" :key="r" /></span>
+          </span>
+          <!-- a detection box on my head: two corner brackets, closing into a labelled box on hover -->
+          <span class="sel" aria-hidden="true">
+            <span class="sel-box"><span class="sel-line" /><i /><i /><i /><i /></span>
+            <span class="sel-tag"><b>zur</b> 99.3%</span>
           </span>
         </template>
         <span v-else class="placeholder">
           <b>Photo goes here</b>
-          <small>public/Assets/Images/Me.jpg</small>
+          <small>public/Assets/Images/Me-bg.jpg + Me-1.webp</small>
         </span>
-        <span class="mosaic" aria-hidden="true" />
         <span class="scan" aria-hidden="true" />
       </div>
     </figure>
@@ -93,53 +185,100 @@ onMounted(() => { const i = meEl.value; if (i && i.complete && !i.naturalWidth) 
 .lights i:first-child { background: var(--c-accent); }
 
 .shot { position: relative; aspect-ratio: 1 / 1.08; overflow: hidden; }
-.me, .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.me { filter: grayscale(0.35) contrast(1.05); }
+.me { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.me { filter: contrast(1.04); } /* the layers come graded: muted background, warm at my feet */
+.cutout { z-index: 2; }
 
-/* face glitch: two copies of the photo, clipped to the face band, torn sideways */
-.face { position: absolute; inset: 0; pointer-events: none; }
-.face img { clip-path: inset(var(--fy) 0 calc(100% - var(--fy) - var(--fh)) 0); opacity: 0; }
-.face img:first-child { animation: tear-a 4.2s steps(1) infinite; mix-blend-mode: screen; filter: drop-shadow(0 0 0 #ff2d6f) sepia(1) saturate(6) hue-rotate(-50deg); }
-.face img:last-child { animation: tear-b 4.2s steps(1) infinite; mix-blend-mode: screen; filter: sepia(1) saturate(6) hue-rotate(150deg); }
-@keyframes tear-a {
-  0%, 62%, 100% { opacity: 0; transform: none; clip-path: inset(var(--fy) 0 calc(100% - var(--fy) - var(--fh)) 0); }
-  64% { opacity: 0.9; transform: translateX(-9px); clip-path: inset(calc(var(--fy) + 4%) 0 calc(100% - var(--fy) - 12%) 0); }
-  68% { opacity: 0.9; transform: translateX(7px); clip-path: inset(calc(var(--fy) + 14%) 0 calc(100% - var(--fy) - 22%) 0); }
-  72% { opacity: 0.8; transform: translateX(-4px); clip-path: inset(calc(var(--fy) + 20%) 0 calc(100% - var(--fy) - var(--fh)) 0); }
-  76% { opacity: 0; }
-  90% { opacity: 0.7; transform: translateX(5px); clip-path: inset(calc(var(--fy) + 8%) 0 calc(100% - var(--fy) - 16%) 0); }
-  92% { opacity: 0; }
+/* the dot strips: full-size layers so the cut-out lines up with the photo */
+.bits {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
 }
-@keyframes tear-b {
-  0%, 62%, 100% { opacity: 0; transform: none; }
-  64% { opacity: 0.8; transform: translateX(8px); clip-path: inset(calc(var(--fy) + 6%) 0 calc(100% - var(--fy) - 14%) 0); }
-  68% { opacity: 0.8; transform: translateX(-6px); clip-path: inset(calc(var(--fy) + 16%) 0 calc(100% - var(--fy) - 26%) 0); }
-  72% { opacity: 0; }
-  90% { opacity: 0.6; transform: translateX(-5px); clip-path: inset(calc(var(--fy) + 10%) 0 calc(100% - var(--fy) - 18%) 0); }
-  92% { opacity: 0; }
+/* orange only on me: cut to my outline */
+.bits-o { z-index: 3; -webkit-mask: var(--mask) center / cover no-repeat; mask: var(--mask) center / cover no-repeat; }
+/* grey hanging from the top edge (behind me, like the bottom ones) */
+.bits-top { align-items: flex-start; padding: 3px 0 0; }
+.bits-top .col { flex-direction: column; }
+.bits-top i { background: rgb(214 219 224 / 0.75); }
+.bits-top i:nth-child(n + 3) { opacity: 0.65; }
+.bits .col { display: flex; flex-direction: column-reverse; gap: 5px; width: 10px; align-items: center; animation: bits-breathe 2.4s steps(1) var(--d) infinite; }
+.bits i { display: block; width: 5px; height: 5px; }
+.bits-g i { background: rgb(190 196 202 / 0.55); }
+.bits-g i:nth-child(2) { opacity: 0.8; }
+.bits-g i:nth-child(3) { opacity: 0.6; }
+.bits-o i { background: rgb(255 140 66 / 0.6); }
+.bits-o i:nth-child(2) { opacity: 0.7; }
+/* a slow wave across the columns, one pixel at a time, a little brighter at the top */
+@keyframes bits-breathe {
+  0%, 100% { transform: translateY(0); filter: none; }
+  25% { transform: translateY(-1px); }
+  50% { transform: translateY(-2px); filter: brightness(1.25); }
+  75% { transform: translateY(-1px); }
 }
-/* pixel blocks over the face, flickering in place */
-.mosaic {
-  position: absolute; left: 22%; right: 22%; top: var(--fy); height: var(--fh);
-  pointer-events: none;
-  background:
-    linear-gradient(var(--c-accent) 0 0) 10% 20% / 22% 12% no-repeat,
-    linear-gradient(#000 0 0) 70% 30% / 30% 10% no-repeat,
-    linear-gradient(#fff 0 0) 40% 64% / 12% 8% no-repeat,
-    linear-gradient(#2de1ff 0 0) 85% 78% / 14% 8% no-repeat,
-    linear-gradient(rgb(0 0 0 / 0.55) 0 0) 20% 50% / 60% 14% no-repeat;
-  opacity: 0;
-  animation: mosaic 4.2s steps(1) infinite;
+
+/* stray pixels, behind me: a dot drifts 2px a step for four steps, then fades */
+.strays { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.strays i { position: absolute; width: 5px; height: 5px; background: rgb(214 219 224 / 0.8); animation: stray 1.6s steps(1) forwards; }
+.strays i.orange { background: rgb(255 154 77 / 0.9); }
+@keyframes stray {
+  0% { transform: none; opacity: 1; }
+  20% { transform: translate(calc(var(--dx) * 2px), calc(var(--dy) * 2px)); }
+  40% { transform: translate(calc(var(--dx) * 4px), calc(var(--dy) * 4px)); opacity: 0.85; }
+  60% { transform: translate(calc(var(--dx) * 6px), calc(var(--dy) * 6px)); opacity: 0.6; }
+  80% { transform: translate(calc(var(--dx) * 8px), calc(var(--dy) * 8px)); opacity: 0.3; }
+  100% { transform: translate(calc(var(--dx) * 8px), calc(var(--dy) * 8px)); opacity: 0; }
 }
-@keyframes mosaic {
-  0%, 62%, 100% { opacity: 0; }
-  64% { opacity: 1; transform: translateX(4px); }
-  68% { opacity: 1; transform: translateX(-6px) scaleX(-1); }
-  72%, 89% { opacity: 0; }
-  90% { opacity: 0.8; transform: translateX(3px) scaleY(-1); }
-  92% { opacity: 0; }
+
+/*
+ * Detection box around my head. Idle: just the top-left and bottom-right corners.
+ * Hovering the window closes it into a thin box with square handles and pops up
+ * a "zur 99.3%" tag, in hard steps.
+ */
+.sel { position: absolute; left: 36%; top: calc(14% + 15px); width: calc(25% + 10px); height: calc(29% - 5px); z-index: 4; pointer-events: none; }
+.sel::before, .sel::after { content: ''; position: absolute; width: 14px; height: 14px; border: 0 solid rgb(255 255 255 / 0.85); }
+.sel::before { left: 0; top: 0; border-width: 2px 0 0 2px; }
+.sel::after { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+/* small bright yellow ticks just outside the brackets */
+.sel-box::before, .sel-box::after { content: ''; position: absolute; width: 6px; height: 6px; border: 0 solid #ffd23f; }
+.sel-box::before { left: -5px; top: -5px; border-width: 2px 0 0 2px; }
+.sel-box::after { right: -5px; bottom: -5px; border-width: 0 2px 2px 0; }
+/* the corners breathe: out a pixel at a time and back, the yellow ones a beat behind */
+.sel::before, .sel-box::before { animation: sel-out-tl 2.4s steps(1) infinite; }
+.sel::after, .sel-box::after { animation: sel-out-br 2.4s steps(1) infinite; }
+.sel-box::before, .sel-box::after { animation-delay: -0.3s; }
+@keyframes sel-out-tl {
+  0%, 100% { transform: none; }
+  25%, 75% { transform: translate(-1px, -1px); }
+  50% { transform: translate(-2px, -2px); }
 }
-.scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px); }
+@keyframes sel-out-br {
+  0%, 100% { transform: none; }
+  25%, 75% { transform: translate(1px, 1px); }
+  50% { transform: translate(2px, 2px); }
+}
+/* hovered: the box is locked on, so the corners hold still */
+.win:hover .sel::before, .win:hover .sel::after, .win:hover .sel-box::before, .win:hover .sel-box::after { animation-play-state: paused; }
+.sel-box { position: absolute; inset: 0; }
+/* the full outline, hidden until hover */
+.sel-line { position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / 0.55); clip-path: inset(0 100% 100% 0); transition: clip-path 0.3s steps(4); }
+.sel-box i { position: absolute; width: 5px; height: 5px; background: #fff; opacity: 0; transition: opacity 0.2s steps(2); }
+.sel-box i:nth-child(1) { left: -3px; top: -3px; }
+.sel-box i:nth-child(2) { right: -3px; top: -3px; }
+.sel-box i:nth-child(3) { left: -3px; bottom: -3px; }
+.sel-box i:nth-child(4) { right: -3px; bottom: -3px; background: var(--c-accent); }
+.sel-tag {
+  position: absolute; left: -1px; bottom: calc(100% + 4px);
+  padding: 2px 6px; white-space: nowrap;
+  font-family: var(--f-mono); font-size: 10px; line-height: 1.4; color: var(--c-on-accent);
+  background: var(--c-accent); box-shadow: 2px 2px 0 #000;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.2s steps(2), transform 0.2s steps(2);
+}
+.sel-tag b { font-weight: 700; margin-right: 4px; }
+.win:hover .sel-line, .win:focus-within .sel-line { clip-path: inset(-4px); }
+.win:hover .sel-box i, .win:focus-within .sel-box i { opacity: 1; transition-delay: 0.2s; }
+.win:hover .sel-tag, .win:focus-within .sel-tag { opacity: 1; transform: none; transition-delay: 0.15s; }
+
+.scan { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px); }
 .placeholder {
   position: absolute; inset: 0; display: grid; place-content: center; gap: var(--s-1); text-align: center;
   font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-muted);
@@ -210,5 +349,7 @@ onMounted(() => { const i = meEl.value; if (i && i.complete && !i.naturalWidth) 
   .c2 { right: 0; }
   .c3 { left: -0.5rem; }
 }
-@media (prefers-reduced-motion: reduce) { .face img, .mosaic { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bits .col { animation: none; }
+  .sel-line, .sel-box i, .sel-tag { transition: none; }
+  .sel::before, .sel::after, .sel-box::before, .sel-box::after { animation: none; } }
 </style>
