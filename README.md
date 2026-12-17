@@ -1,63 +1,109 @@
-# Zur · portfolio
+<div align="center">
 
-Nuxt 4 site with a Supabase backend: home, case studies (`/work/[slug]`), experience changelog, blog with RSS, and an admin at `/admin`.
+<img src="docs/readme/banner.svg" alt="ZURUTORU.DEV — I handle the scaling of smart AI products with ease." width="100%">
 
-Replaces the Laravel "Spacefolio" build, which stays on `master`.
+<br>
 
-## Run locally
+![Nuxt](https://img.shields.io/badge/Nuxt_4-1e252b?style=flat-square&logo=nuxt&logoColor=ff6a2b)
+![Vue](https://img.shields.io/badge/Vue_3-1e252b?style=flat-square&logo=vuedotjs&logoColor=ff6a2b)
+![Supabase](https://img.shields.io/badge/Supabase-1e252b?style=flat-square&logo=supabase&logoColor=ff6a2b)
+![Node](https://img.shields.io/badge/Node_22+-1e252b?style=flat-square&logo=nodedotjs&logoColor=ff6a2b)
+![Hostinger](https://img.shields.io/badge/Hostinger-1e252b?style=flat-square&logo=hostinger&logoColor=ff6a2b)
+
+**Zur's portfolio, built like a little pixel machine.**
+<br>
+Highlights as an RPG inventory · experiences fed into a TV as tickets · projects as cartridges · a blog with RSS · one-login admin.
+
+</div>
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## ◆ What's inside
+
+| | |
+|---|---|
+| **Hero** | A browser window with a layered photo: dot bits that breathe, stray pixels, and a detection box that locks on with `zur 99.3%`. Rotating headline, glitch-swapping "Where I've been" logos, and a full-width roles marquee. |
+| **Highlights** | Five featured projects or roles as inventory items with rarity colours (Legendary, Radiant, Mythic). Desktop holds the scroll and steps through them; phones swipe an infinite carousel. Galleries show the first image large. |
+| **Experiences** | Tickets fed into a CRT "Now playing" TV, photos popping up as windows. The rest hide behind a corrupted *View full changelog* ticket. |
+| **Projects** | Cartridges that open case studies at `/work/[slug]`. |
+| **Section bar** | One platformer track: a tiny Zur runs along it as you scroll and grabs each section's icon. |
+| **Admin** | `/admin`: edit every table, tick highlights, set rarity, upload images, and preview or add colour palettes. |
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## ◆ Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 ```
 
-Without Supabase credentials the site runs on the bundled content in `shared/seed.ts` and `/admin` shows a setup notice.
+Without Supabase credentials the site runs on the bundled content in `shared/seed.ts`, and `/admin` shows a setup notice.
 
-## Connect Supabase
+| Script | Does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` · `npm start` | Production build, then `node .output/server/index.mjs` |
+| `npm run seed:sql` | Regenerate `supabase/seed.sql` from `shared/seed.ts` |
+| `npm run og` | Render `public/og.png`, the social preview |
+| `npm run typecheck` | Type-check the app |
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## ◆ Connect Supabase
 
 1. Create a project at supabase.com.
-2. SQL Editor: run `supabase/schema.sql`, then `supabase/seed.sql`.
-3. Authentication > Sign In / Providers: turn off **Allow new users to sign up**.
-4. Authentication > Users > Add user: create your admin login.
+2. SQL Editor: run `supabase/schema.sql`, then `supabase/seed.sql` (re-running the seed clears and refills every content table).
+3. Authentication › Sign In / Providers: turn off **Allow new users to sign up**.
+4. Authentication › Users › Add user: create your admin login.
 5. SQL Editor: `insert into public.admins (user_id) values ('<that user id>');`
-6. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings > API).
+6. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings › API).
 
-Edit `shared/seed.ts` and run `npm run seed:sql` to regenerate `supabase/seed.sql`.
-Re-running `seed.sql` clears and refills every content table.
+> [!IMPORTANT]
+> The site only needs the **anon/publishable** key. Never put the secret key or the database password in `.env`, code or the repo.
 
-### Keep it awake
+> [!TIP]
+> A free Supabase project pauses after about a week idle. Add a daily cron job that runs `curl -fsS https://<your-domain>/api/ping`. If Supabase is down anyway, the site keeps serving the last content it loaded (or the bundled seed), so it never breaks.
 
-A free Supabase project pauses after about a week with no requests. Add a daily
-Hostinger cron job (hPanel > Advanced > Cron Jobs) that runs:
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-    curl -fsS https://zurufikar.dev/api/ping
+## ◆ Deploy on Hostinger
 
-`/api/ping` reads one row, so it counts as database activity, and answers 503 if the
-database didn't respond. If Supabase is down or paused anyway, the site keeps serving
-the last content it loaded (or the bundled seed), so it never breaks.
+Needs a plan with **Node.js web apps**.
 
-## Deploy on Hostinger
+1. hPanel › Websites › Add website › Node.js web app; connect this repo and branch.
+2. Node 22+. Build `npm run build`, start `npm start`, entry `.output/server/index.mjs`.
+3. Add the variables from `.env.example` as environment variables.
+4. Attach the domain to the app, then install the free SSL.
 
-This needs a plan with **Node.js web apps** (Business or Cloud hosting).
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-1. hPanel > Websites > Add website > Node.js web app; connect this GitHub repo and branch.
-2. Node version 22 or newer. Build command `npm run build`. Start command `npm start`. Entry `.output/server/index.mjs`.
-3. Add the three variables from `.env.example` as environment variables.
-4. Point zurufikar.dev at the app.
+## ◆ Where things live
 
-## Where things live
+```text
+app/
+├─ assets/css/tokens.css   every colour, size, space and motion value
+├─ components/             HeroArt, HighlightInventory, ExperienceTV, ZoneBar, …
+├─ pages/                  home, /experience, /work/[slug], /blog, /admin
+├─ composables/            useSite, useZone, useScrollSteps, useSupabase
+└─ utils/                  highlights.ts, adminSchema.ts
+server/
+├─ api/                    /api/site, /api/ping, projects, posts
+├─ routes/                 sitemap.xml, rss.xml
+└─ utils/content.ts        Supabase reads with timeout, last-good cache, seed fallback
+shared/                    types, seed content, palettes, ZURU wordmark
+supabase/                  schema with row level security, migrations, seed
+docs/wiki.html             the full guide
+```
 
-| Path | What |
-| --- | --- |
-| `app/assets/css/tokens.css` | Every colour, size, space, border and motion value |
-| `app/components/` | Nav, button, tag, figure card, timeline entry, blog card, article layout, form field, footer title block, block world |
-| `app/pages/` | Routes |
-| `server/utils/content.ts` | Reads from Supabase, or seed content when not configured |
-| `server/routes/` | `sitemap.xml`, `rss.xml` |
-| `supabase/` | Schema with row level security, generated seed |
-| `scripts/og.mjs` | `npm run og` renders `public/og.png`, the default social preview |
-| `shared/wordmark.ts` | The ZURU pixel wordmark grid, used by the site and the preview image |
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## Wiki
+## ◆ The wiki
 
-`docs/wiki.html` is the source of truth for how everything works: open it in a browser before changing things, and update it in the same commit when behaviour changes.
+**[`docs/wiki.html`](docs/wiki.html)** is the source of truth for how everything works: data flow, database and security, every home-page piece, design rules, deploy, and how-tos. Open it in a browser before changing things, and update it in the same commit when behaviour changes.
+
+<br>
+
+<div align="center">
+<sub>Built in pixels by <b>Zur</b> · Jakarta</sub>
+</div>
