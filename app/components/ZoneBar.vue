@@ -482,6 +482,12 @@ onBeforeUnmount(() => {
   transform-origin: 50% 100%;
 }
 
+/* below the sidebar breakpoint the track runs edge to edge, with room at its ends for Zur
+   (he's 52px wide and centred on the runway, so 28px keeps him whole at the start) */
+@media (max-width: 59.99rem) {
+  .zone-bar { margin-inline: calc(var(--gutter) * -1); }
+  .track { padding-inline: max(var(--gutter), 28px); }
+}
 /* narrow screens: the current section keeps its name, the next shows icon and eyebrow */
 @media (max-width: 44rem) {
   .stop-desc, .stop.is-next .stop-name { display: none; }

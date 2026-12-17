@@ -13,7 +13,12 @@ import type { Highlight } from '~/utils/highlights'
 const props = defineProps<{ items: Highlight[] }>()
 
 const n = computed(() => props.items.length)
-const { jack, active, local, pinned, pick: step } = useScrollSteps(n)
+const phone = ref(false) // set on mount: phones swipe between items instead of stepping by scroll
+const { jack, active, local, pinned, pick: step, snaps, pinTopPx } = useScrollSteps(n, () => !phone.value)
+// which way the last change went, so swaps slide with the scroll
+const dir = ref<'fwd' | 'back'>('fwd')
+let nextDir: 'fwd' | 'back' | null = null // set by a swipe or tap, which knows the way even when it wraps
+watch(active, (a, b) => { dir.value = nextDir ?? (a >= b ? 'fwd' : 'back'); nextDir = null })
 const current = computed(() => props.items[active.value]!)
 const RARITY = { legendary: 'Legendary', radiant: 'Radiant', mythic: 'Mythic' } as const
 const rarity = (h: Highlight) => RARITY[h.rarity]
@@ -38,8 +43,129 @@ const breathing = ref(false)
 let breathIdle: ReturnType<typeof setTimeout> | undefined
 onMounted(() => addEventListener('scroll', onScroll, { passive: true }))
 onBeforeUnmount(() => { removeEventListener('scroll', onScroll); clearTimeout(idle); clearTimeout(breathIdle) })
-// phones don't hold the scroll, so there the bar simply stays open
-const open = computed(() => scrolling.value || !pinned.value)
+/*
+ * Phones: the page scrolls freely and you swipe the window sideways to change
+ * item. The first time the window arrives under the section bar, the page
+ * stops for a moment so the swipe gets noticed.
+ */
+let phoneMq: MediaQueryList | undefined
+const syncPhone = () => { phone.value = !!phoneMq?.matches; nextTick(measureExtra) }
+
+/*
+ * Phones: the window fills the screen under the bars. When its stats run longer
+ * than the room left, the window holds while the page scroll reads through
+ * them, then lets go. The runway is exactly as long as what's hidden.
+ */
+const extra = ref(0)
+const liveBody = () => screenEl.value?.querySelector<HTMLElement>('.stats:not(.stats-leave-active) .stats-body') ?? null
+function syncInner() {
+  const b = liveBody(), j = jack.value, pin = j?.firstElementChild as HTMLElement | null
+  if (!phone.value || !b || !j || !pin) return
+  const top = parseFloat(getComputedStyle(pin).top) || 0
+  b.scrollTop = Math.min(extra.value, Math.max(0, top - j.getBoundingClientRect().top))
+}
+function measureExtra() {
+  const b = liveBody()
+  extra.value = phone.value && b ? Math.max(0, b.scrollHeight - b.clientHeight) : 0
+  nextTick(syncInner)
+}
+watch(active, () => { nextTick(measureExtra); setTimeout(measureExtra, 320) })
+const screenEl = ref<HTMLElement>()
+const locked = ref(false)
+const arrived = ref(false) // the arrows slide in once the window has reached the track
+let lockArmed = true
+let lastTop = Infinity
+let lockT: ReturnType<typeof setTimeout> | undefined
+const noTouch = (e: Event) => e.preventDefault()
+function unlock() {
+  if (!locked.value) return
+  locked.value = false
+  clearTimeout(lockT)
+  document.documentElement.style.overflow = ''
+  removeEventListener('touchmove', noTouch)
+  removeEventListener('wheel', noTouch)
+}
+function lockCheck() {
+  const sc = screenEl.value
+  if (!sc || !phone.value || pinned.value) return
+  const stop = parseFloat(getComputedStyle(sc).scrollMarginTop) || 0
+  const t = sc.getBoundingClientRect().top
+  if (t > innerHeight) { lockArmed = true; arrived.value = false } // back above it: arm again for the next pass
+  else if (t <= stop + 1) arrived.value = true
+  if (lockArmed && lastTop > stop && t <= stop && t > stop - innerHeight) {
+    lockArmed = false
+    arrived.value = true
+    document.documentElement.style.scrollBehavior = 'auto'
+    scrollTo(0, scrollY + t - stop)
+    document.documentElement.style.scrollBehavior = ''
+    locked.value = true
+    document.documentElement.style.overflow = 'hidden'
+    addEventListener('touchmove', noTouch, { passive: false })
+    addEventListener('wheel', noTouch, { passive: false })
+    lockT = setTimeout(unlock, 1100)
+  }
+  lastTop = sc.getBoundingClientRect().top
+}
+onMounted(() => {
+  phoneMq = matchMedia('(max-width: 59.99rem)')
+  syncPhone()
+  phoneMq.addEventListener('change', syncPhone)
+  addEventListener('scroll', lockCheck, { passive: true })
+  addEventListener('scroll', syncInner, { passive: true })
+  addEventListener('resize', measureExtra)
+  document.fonts?.ready.then(measureExtra)
+})
+onBeforeUnmount(() => {
+  phoneMq?.removeEventListener('change', syncPhone)
+  removeEventListener('scroll', lockCheck)
+  removeEventListener('scroll', syncInner)
+  removeEventListener('resize', measureExtra)
+  unlock()
+})
+// the item strip stays open where nothing holds the scroll, and on phones
+const open = computed(() => scrolling.value || !pinned.value || phone.value)
+// phones: the equipped piece sits in the middle of five places; its direct
+// neighbours are big (2 rows), the ones beyond them small (1 row)
+// neighbours, big (2 rows), the ones beyond them small (1 row). It wraps round
+// like a carousel; with few items, no piece shows twice.
+const wrap = (i: number) => ((i % n.value) + n.value) % n.value
+const ring = computed(() => {
+  const shown = new Set([active.value])
+  const at = (d: number) => {
+    const i = wrap(active.value + d)
+    if (shown.has(i)) return null
+    shown.add(i)
+    return { d, i, h: props.items[i]! }
+  }
+  const near = [at(-1), at(1)]
+  const far = [at(-2), at(2)]
+  return { before: [far[0], near[0]].filter((x) => !!x), after: [near[1], far[1]].filter((x) => !!x) }
+})
+const before = computed(() => ring.value.before)
+const after = computed(() => ring.value.after)
+/** move d places round the carousel */
+function turn(d: number) {
+  if (!n.value || !d) return
+  nextDir = d > 0 ? 'fwd' : 'back'
+  pick(wrap(active.value + d))
+}
+
+/* swipe version: a sideways swipe on the window changes the item */
+let touch: { x: number; y: number } | null = null
+function onTouchStart(e: TouchEvent) {
+  if (pinned.value) return
+  const t = e.touches[0]!
+  touch = { x: t.clientX, y: t.clientY }
+}
+function onTouchEnd(e: TouchEvent) {
+  if (!touch) return
+  const t = e.changedTouches[0]!
+  const dx = t.clientX - touch.x, dy = t.clientY - touch.y
+  touch = null
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.3) return
+  turn(dx < 0 ? 1 : -1)
+  unlock() // a swipe answers the pause
+}
 
 /*
  * Stray pixels: now and then one square lights up on the edge of a dot
@@ -67,7 +193,19 @@ function spawnStray() {
   const cols = Math.floor(w / 10)
   let x: number, y: number, dy: number
   const zone = Math.random()
-  if (zone < 0.6) {
+  if (zone < 0.6 && matchMedia('(max-width: 59.99rem)').matches) {
+    // phones: off the bottom of the two small top pieces, drifting down
+    if (Math.random() < 0.45) {
+      const c = [...Array(11).keys(), 15, 16, 17, 18][rnd(0, 14)]!
+      x = c * 10 + 3
+      y = (c < 1 ? 30 : c < 3 ? 20 : 10) - 7
+    } else {
+      const c = rnd(0, 16)
+      x = w - 4 - c * 10 - 3
+      y = (c >= 2 && c < 6 ? 20 : 10) - 7
+    }
+    dy = rnd(1, 2) * 4
+  } else if (zone < 0.6) {
     // off the bottom edge of the top band, drifting down
     const c = rnd(0, cols - 1)
     x = c * 10 + 3
@@ -113,13 +251,13 @@ function onKey(e: KeyboardEvent) {
   <div class="frame">
     <CornerMarks />
 
-    <div ref="jack" class="jack" :style="{ '--steps': n }">
+    <div ref="jack" class="jack hl-snap" :style="{ '--steps': n, '--extra': `${extra}px` }">
     <div class="pin">
-    <div class="screen" :class="current.rarity">
+    <div ref="screenEl" class="screen" :class="[current.rarity, dir, { locked, arrived }]" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
       <!-- top row: the equipped piece and its name, then the item bar -->
       <header class="head">
         <div class="equipped" aria-hidden="true">
-          <Transition name="equip" mode="out-in">
+          <Transition name="equip">
             <span :key="current.key" class="equipped-in">
               <img v-if="current.cover && !isVideo(current.cover)" :src="current.cover" alt="">
               <span v-else class="letter display">{{ current.title.slice(0, 1) }}</span>
@@ -127,7 +265,22 @@ function onKey(e: KeyboardEvent) {
           </Transition>
           <span class="equipped-no">{{ active + 1 }}</span>
         </div>
-        <Transition name="title" mode="out-in">
+        <!-- phones: the other pieces either side of the equipped one, rarity and kind below them -->
+        <div class="m-side m-prev" aria-hidden="true">
+          <button v-for="b in before" :key="b.d" type="button" tabindex="-1" class="slot" :class="[b.h.rarity, Math.abs(b.d) === 1 ? 'near' : 'far']" :title="b.h.title" @click="turn(b.d)">
+            <img v-if="b.h.cover && !isVideo(b.h.cover)" :src="b.h.cover" alt="" loading="lazy">
+            <span v-else class="letter display">{{ b.h.title.slice(0, 1) }}</span>
+          </button>
+        </div>
+        <div class="m-side m-next" aria-hidden="true">
+          <button v-for="a in after" :key="a.d" type="button" tabindex="-1" class="slot" :class="[a.h.rarity, Math.abs(a.d) === 1 ? 'near' : 'far']" :title="a.h.title" @click="turn(a.d)">
+            <img v-if="a.h.cover && !isVideo(a.h.cover)" :src="a.h.cover" alt="" loading="lazy">
+            <span v-else class="letter display">{{ a.h.title.slice(0, 1) }}</span>
+          </button>
+        </div>
+        <p class="m-tag m-rar label">{{ rarity(current) }}</p>
+        <p class="m-tag m-kind label">{{ kind(current) }}</p>
+        <Transition name="title">
           <div :key="current.key" class="title">
             <p class="rarity label">
               <span class="gem" aria-hidden="true" />{{ rarity(current) }} · {{ kind(current) }}
@@ -180,7 +333,7 @@ function onKey(e: KeyboardEvent) {
           :style="{ left: `${s.x}px`, top: `${s.y}px`, '--dx': `${s.dx}px`, '--dy': `${s.dy}px` }"
           aria-hidden="true"
         />
-        <Transition name="equip" mode="out-in">
+        <Transition name="equip">
           <div :key="current.key" class="art-in">
             <video v-if="isVideo(current.cover)" class="art-img" :src="current.cover!" muted loop playsinline autoplay preload="metadata" />
             <template v-else-if="current.cover">
@@ -189,8 +342,15 @@ function onKey(e: KeyboardEvent) {
             <span v-else class="art-none display" aria-hidden="true">{{ current.title.slice(0, 1) }}</span>
           </div>
         </Transition>
+        <!-- phones: arrows slide in from the screen's edges once the window arrives -->
+        <button type="button" class="m-arrow m-arrow-l" aria-label="Previous highlight" @click="turn(-1)">
+          <svg viewBox="0 0 5 9" width="15" height="27" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h1v1H4zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM0 4h1v1H0zM1 5h1v1H1zM2 6h1v1H2zM3 7h1v1H3zM4 8h1v1H4zM4 1h1v1H4zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4z" /></svg>
+        </button>
+        <button type="button" class="m-arrow m-arrow-r" aria-label="Next highlight" @click="turn(1)">
+          <svg viewBox="0 0 5 9" width="15" height="27" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM3 5h1v1H3zM2 6h1v1H2zM1 7h1v1H1zM0 8h1v1H0zM0 1h1v1H0zM1 2h1v1H1zM2 3h1v1H2zM3 4h1v1H3zM2 5h1v1H2zM1 6h1v1H1zM0 7h1v1H0z" /></svg>
+        </button>
         <!-- skills float over the picture's bottom-left corner -->
-        <Transition name="stats" mode="out-in">
+        <Transition name="stats">
           <div v-if="current.stack.length" :key="current.key" class="skills">
             <p class="skills-head label">Skills</p>
             <ul aria-label="Stack"><li v-for="s in current.stack" :key="s"><UiTag>{{ s }}</UiTag></li></ul>
@@ -199,7 +359,7 @@ function onKey(e: KeyboardEvent) {
       </div>
 
       <!-- stats -->
-      <Transition name="stats" mode="out-in">
+      <Transition name="stats">
         <section :key="current.key" class="stats" aria-live="polite">
           <div class="stats-body">
             <p class="flavour">“{{ current.summary }}”</p>
@@ -217,6 +377,14 @@ function onKey(e: KeyboardEvent) {
       </Transition>
     </div>
     </div>
+    <!-- resting points, one per item: the page eases onto these when you stop scrolling -->
+    <i
+      v-for="(y, i) in pinned ? snaps : []"
+      :key="i"
+      class="snap"
+      :style="{ top: `${y}px`, scrollMarginTop: `${pinTopPx}px` }"
+      aria-hidden="true"
+    />
     </div>
   </div>
 </template>
@@ -266,7 +434,7 @@ function onKey(e: KeyboardEvent) {
   box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--rare);
   transition: box-shadow 0.2s steps(3);
 }
-.equipped-in { display: block; width: 100%; height: 100%; }
+.equipped-in { position: absolute; inset: 0; display: block; }
 .equipped img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .equipped-no { position: absolute; left: 4px; top: 1px; font-family: var(--f-display); font-size: var(--t-xs); color: #fff; text-shadow: 1px 1px 0 #000; }
 .letter { display: grid; place-items: center; height: 100%; font-size: var(--t-xl); line-height: 1; color: var(--rare); }
@@ -380,12 +548,16 @@ function onKey(e: KeyboardEvent) {
 .art-fill { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: cover; filter: blur(18px) brightness(0.4) saturate(1.2); }
 .art-img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(4px 4px 0 #000); }
 .art-none { display: grid; place-items: center; height: 100%; font-size: 7rem; color: var(--rare); text-shadow: 4px 4px 0 #000; }
-.equip-enter-active { transition: opacity 0.18s steps(3); }
-.equip-leave-active { transition: opacity 0.1s steps(2); }
+.equip-enter-active { transition: opacity 0.24s steps(4), transform 0.24s steps(4); }
+.equip-leave-active { transition: opacity 0.2s steps(4), transform 0.2s steps(4); }
 .equip-enter-from, .equip-leave-to { opacity: 0; }
-.title-enter-active, .title-leave-active { transition: opacity 0.12s steps(2), transform 0.12s steps(2); }
-.title-enter-from { opacity: 0; transform: translateY(4px); }
-.title-leave-to { opacity: 0; transform: translateY(-4px); }
+/* swaps slide with the scroll: the new piece comes up from below going forward, down from above going back */
+.fwd .equip-enter-from, .back .equip-leave-to { transform: translateY(8px); }
+.fwd .equip-leave-to, .back .equip-enter-from { transform: translateY(-8px); }
+.title-enter-active, .title-leave-active { transition: opacity 0.2s steps(4), transform 0.2s steps(4); }
+.title-enter-from, .title-leave-to { opacity: 0; }
+.fwd .title-enter-from, .back .title-leave-to { transform: translateY(6px); }
+.fwd .title-leave-to, .back .title-enter-from { transform: translateY(-6px); }
 
 /* ---------- stats ---------- */
 .stats { grid-area: stats; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: rgb(0 0 0 / 0.35); }
@@ -425,12 +597,13 @@ function onKey(e: KeyboardEvent) {
 .skills ul { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: 0; margin: 0; list-style: none; }
 .use { flex: none; padding: var(--s-2) var(--s-4); color: #000; background: var(--rare); text-decoration: none; }
 .use:hover { filter: brightness(1.1); }
-.stats-enter-active, .stats-leave-active { transition: opacity 0.14s steps(2); }
+.stats-enter-active, .stats-leave-active { transition: opacity 0.22s steps(4); }
+.stats-leave-active { pointer-events: none; } /* the outgoing panel sits under the new one for a moment */
 .stats-enter-from, .stats-leave-to { opacity: 0; }
 
 /* ---------- wide screens: pinned; bar beside the title; picture | stats ---------- */
 @media (min-width: 60rem) {
-  .jack { height: calc(var(--steps) * 70vh + 30vh); }
+  .jack { position: relative; height: calc(var(--steps) * 70vh + 30vh); }
   .pin {
     position: sticky;
     top: calc(var(--nav-h) + var(--zone-bar-h));
@@ -514,9 +687,187 @@ function onKey(e: KeyboardEvent) {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
 }
 
+/* phone-only header pieces */
+.m-side, .m-tag { display: none; }
+
+/*
+ * ---------- phones: the header on a 5-row grid ----------
+ * The black header is five 12px rows (60px). The equipped piece (60px) starts
+ * at row 2, so the header ends at 80% of it and the last fifth hangs below.
+ * Around it, five places with it in the middle: the direct neighbours take two
+ * rows, the ones beyond them one, in the top rows; rarity and kind sit in the
+ * bottom rows. The title floats under the piece, over the top of the picture,
+ * which starts right where the header ends.
+ */
+@media (max-width: 59.99rem) {
+  /* the window fills what's left under the site header and the section track, to 2px off the bottom */
+  .jack { position: relative; height: calc(100svh - var(--nav-h) - var(--zone-bar-h) + var(--extra, 0px)); }
+  .pin {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--zone-bar-h));
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - var(--nav-h) - var(--zone-bar-h)); /* Inspect lands 2px off the bottom, past the window's border */
+  }
+  .screen { flex: 1; min-height: 0; margin: 0 var(--s-2); row-gap: 0; grid-template-rows: auto auto minmax(0, 1fr); }
+  .stats { margin-top: 4px; min-height: 0; }
+  .stats-body { overflow: hidden; } /* moved by the page scroll, not by hand */
+  .skills { display: none; }
+  .head {
+    --row: 12px;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) calc(var(--row) * 5) minmax(0, 1fr);
+    grid-template-rows: repeat(5, var(--row));
+    grid-template-areas: none;
+    gap: 0 calc(var(--s-2) + 4px); /* 4px clear of the piece's outer ring */
+    padding: 0 var(--s-3);
+    background: #000;
+    border-bottom: 2px solid var(--c-line);
+  }
+  .equipped {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: start;
+    margin-top: 2px; /* with the 2px bottom border, the header ends exactly 80% down the piece */
+    z-index: 3;
+    width: calc(var(--row) * 5);
+    height: calc(var(--row) * 5);
+  }
+  .bar, .title .rarity, .tag-chip { display: none; }
+
+  .m-side { display: flex; grid-row: 1 / 3; align-items: center; gap: 4px; min-width: 0; }
+  .m-prev { grid-column: 1; justify-content: flex-end; }
+  .m-next { grid-column: 3; justify-content: flex-start; }
+  /* places are fixed; on a change only the colours shift into the new piece's */
+  .m-side .slot { padding: 1px; border-width: 2px; transition: background-color 0.3s steps(4), border-color 0.3s steps(4); }
+  .m-side .slot.near { width: calc(var(--row) * 2); height: calc(var(--row) * 2); }
+  .m-side .slot.far { width: var(--row); height: var(--row); padding: 0; border-width: 1px; background: color-mix(in srgb, var(--tone) 45%, #000); }
+  .m-side .slot img, .m-side .slot .letter { opacity: 1; }
+  .m-side .slot .letter { font-size: var(--t-xs); }
+  .m-side .slot.far img, .m-side .slot.far .letter { display: none; }
+
+  .m-tag { display: flex; grid-row: 3 / 6; align-items: center; gap: var(--s-2); min-width: 0; margin: 0; color: var(--rare); white-space: nowrap; }
+  .m-rar { grid-column: 1; justify-content: flex-end; }
+  .m-kind { grid-column: 3; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; }
+
+  /* the title floats under the piece, over the picture */
+  .title {
+    position: absolute;
+    top: calc(var(--row) * 6 + 4px);
+    left: var(--s-3);
+    right: var(--s-3);
+    z-index: 3;
+    margin: 0;
+    text-align: center;
+    pointer-events: none;
+  }
+  /* a low shade on the letters: bright on top, sinking toward the rarity colour at the foot */
+  .name {
+    font-size: var(--t-xl);
+    color: transparent;
+    background: linear-gradient(180deg, #fff 45%, color-mix(in srgb, var(--rare) 45%, #8a8a8a));
+    -webkit-background-clip: text;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.55));
+  }
+  /* the picture: 12px taller than 16:10, with room at its top for the floating title */
+  .art { box-sizing: content-box; padding-bottom: 12px; }
+  .art-in { inset: 52px var(--s-3) var(--s-3); }
+  /* the top dots echo the bottom pieces without copying them, 1 block at their thinnest:
+     top left 1 deep for 11, 2 for the first 3, 3 at the wall, plus a loose 4-block bit further on;
+     top right 1 deep for 17, with a 2-deep step of 4 set 2 blocks in from the wall */
+  .dots-l {
+    -webkit-mask:
+    var(--d) left 0 top 0 / 110px 10px no-repeat,
+    var(--d) left 150px top 0 / 40px 10px no-repeat,
+    var(--d) left 0 top 0 / 30px 20px no-repeat,
+    var(--d) left 0 top 0 / 10px 30px no-repeat,
+    var(--d) left 0 bottom 0 / 80px 20px no-repeat,
+    var(--d) left 0 bottom 0 / 20px 30px no-repeat,
+    var(--d) left 0 bottom 0 / 10px 40px no-repeat,
+    var(--d) left 0 bottom 0 / 160px 10px no-repeat;
+    mask:
+    var(--d) left 0 top 0 / 110px 10px no-repeat,
+    var(--d) left 150px top 0 / 40px 10px no-repeat,
+    var(--d) left 0 top 0 / 30px 20px no-repeat,
+    var(--d) left 0 top 0 / 10px 30px no-repeat,
+    var(--d) left 0 bottom 0 / 80px 20px no-repeat,
+    var(--d) left 0 bottom 0 / 20px 30px no-repeat,
+    var(--d) left 0 bottom 0 / 10px 40px no-repeat,
+    var(--d) left 0 bottom 0 / 160px 10px no-repeat;
+  }
+  .dots-r {
+    -webkit-mask:
+    var(--d) right 0 top 0 / 170px 10px no-repeat,
+    var(--d) right 20px top 0 / 40px 20px no-repeat,
+    var(--d) right 0 bottom 0 / 100px 20px no-repeat,
+    var(--d) right 0 bottom 0 / 10px 30px no-repeat,
+    var(--d) right 0 bottom 0 / 240px 10px no-repeat;
+    mask:
+    var(--d) right 0 top 0 / 170px 10px no-repeat,
+    var(--d) right 20px top 0 / 40px 20px no-repeat,
+    var(--d) right 0 bottom 0 / 100px 20px no-repeat,
+    var(--d) right 0 bottom 0 / 10px 30px no-repeat,
+    var(--d) right 0 bottom 0 / 240px 10px no-repeat;
+  }
+}
+
+/* ---------- phones: swipe sideways; swaps slide left and right ---------- */
+.m-arrow { display: none; }
+@media (max-width: 59.99rem) {
+  .screen { touch-action: pan-y; }
+  .m-arrow {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    width: 36px;
+    height: 56px;
+    margin-top: -28px;
+    padding: 0;
+    color: var(--rare);
+    background: rgb(0 0 0 / 0.55);
+    border: 0;
+    cursor: pointer;
+    filter: drop-shadow(2px 2px 0 #000);
+    transition: transform 0.36s steps(6);
+  }
+  .m-arrow svg { fill: currentColor; }
+  /* parked just off the edges until the window arrives, then they slide in and nudge now and then */
+  .m-arrow-l { left: 0; transform: translateX(-110%); }
+  .m-arrow-r { right: 0; transform: translateX(110%); }
+  .arrived .m-arrow { transform: none; }
+  .arrived .m-arrow-l svg { animation: nudge-l 2.4s steps(1) 0.6s infinite; }
+  .arrived .m-arrow-r svg { animation: nudge-r 2.4s steps(1) 0.6s infinite; }
+  .locked .m-arrow { color: #fff; }
+  .fwd .equip-enter-from, .back .equip-leave-to,
+  .fwd .title-enter-from, .back .title-leave-to { transform: translateX(16px); }
+  .fwd .equip-leave-to, .back .equip-enter-from,
+  .fwd .title-leave-to, .back .title-enter-from { transform: translateX(-16px); }
+}
+@keyframes nudge-l { 0%, 100% { transform: none; } 80% { transform: translateX(-3px); } 90% { transform: translateX(-1px); } }
+@keyframes nudge-r { 0%, 100% { transform: none; } 80% { transform: translateX(3px); } 90% { transform: translateX(1px); } }
+@media (max-width: 59.99rem) {
+  .screen { scroll-margin-top: calc(var(--nav-h) + var(--zone-bar-h)); } /* the stop: right on the track's bottom edge */
+  .locked { box-shadow: 6px 6px 0 #000, 0 0 0 2px var(--rare); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .art.breathe .dots, .stray { animation: none; }
+  .m-arrow, .m-arrow svg { transition: none; animation: none; }
   .slot, .slot img, .slot .letter { transition: none; }
   .equip-enter-active, .equip-leave-active, .stats-enter-active, .stats-leave-active, .title-enter-active, .title-leave-active { transition: none; }
 }
+
+.snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
+</style>
+
+<style>
+/* only these resting points snap; the rest of the page scrolls freely */
+@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+  html:has(.hl-snap) { scroll-snap-type: y proximity; }
+}
+
 </style>
