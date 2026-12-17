@@ -335,7 +335,15 @@ function onKey(e: KeyboardEvent) {
         />
         <Transition name="equip">
           <div :key="current.key" class="art-in">
-            <video v-if="isVideo(current.cover)" class="art-img" :src="current.cover!" muted loop playsinline autoplay preload="metadata" />
+            <!-- a gallery: the first image large, the rest stacked beside it -->
+            <div v-if="current.images.length > 1" class="gallery">
+              <img class="g-main" :src="current.images[0]" :alt="current.title">
+              <div class="g-side">
+                <img v-for="(src, k) in current.images.slice(1, 4)" :key="src" :src="src" :alt="`${current.title}, image ${k + 2}`" loading="lazy">
+              </div>
+            </div>
+            <img v-else-if="current.images.length === 1 && !current.cover?.endsWith('.mp4')" class="art-img" :src="current.images[0]" :alt="current.title">
+            <video v-else-if="isVideo(current.cover)" class="art-img" :src="current.cover!" muted loop playsinline autoplay preload="metadata" />
             <template v-else-if="current.cover">
               <img class="art-img" :src="current.cover" :alt="current.title">
             </template>
@@ -546,6 +554,10 @@ function onKey(e: KeyboardEvent) {
 }
 .art-in { position: absolute; z-index: 1; inset: var(--s-3); } /* above the dot layers */
 .art-fill { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: cover; filter: blur(18px) brightness(0.4) saturate(1.2); }
+.gallery { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30%); gap: var(--s-2); width: 100%; height: 100%; }
+.gallery img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(4px 4px 0 #000); }
+.g-side { display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--s-2); min-height: 0; align-content: center; }
+.g-side img { max-height: 100%; }
 .art-img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(4px 4px 0 #000); }
 .art-none { display: grid; place-items: center; height: 100%; font-size: 7rem; color: var(--rare); text-shadow: 4px 4px 0 #000; }
 .equip-enter-active { transition: opacity 0.24s steps(4), transform 0.24s steps(4); }

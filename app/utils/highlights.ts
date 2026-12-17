@@ -8,7 +8,9 @@ export interface Highlight {
   rarity: Rarity // its colour on the inventory
   title: string
   summary: string
-  cover: string | null
+  cover: string | null // the small square (and the picture when there's no gallery)
+  /** the gallery, in the admin's order: the first is shown large, the rest beside it */
+  images: string[]
   facts: { label: string; value: string }[]
   stack: string[]
   href: string
@@ -30,7 +32,8 @@ export function fromProject(p: Project): Highlight {
     rarity: p.rarity || (e || p.kind === 'experience' ? 'radiant' : 'legendary'),
     title: p.title,
     summary: p.summary,
-    cover: p.cover,
+    cover: p.cover ?? p.images?.[0] ?? null,
+    images: p.images ?? [],
     facts: [
       { label: 'Problem', value: p.problem ?? '' },
       { label: 'Role', value: p.role ?? '' },
@@ -54,7 +57,8 @@ export function fromExperience(e: Experience): Highlight {
     rarity: e.rarity || 'radiant',
     title: e.organisation, // short, one or two words
     summary: e.bullets[0] ?? e.role,
-    cover: e.cover,
+    cover: e.cover ?? e.images?.[0] ?? null,
+    images: e.images ?? [],
     facts: [
       { label: 'Role', value: e.role },
       { label: 'When', value: `${fmtMonth(e.start)} → ${fmtMonth(e.end)}` },
