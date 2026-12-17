@@ -21,6 +21,8 @@ const paused = ref(false)
 const cur = computed(() => props.items[i.value % Math.max(1, props.items.length)])
 const typed = computed(() => cur.value?.message.slice(0, shown.value) ?? '')
 const pos = computed(() => i.value % Math.max(1, props.items.length))
+/* the longest quote, laid out invisibly in the bubble so it's always exactly tall enough */
+const longest = computed(() => props.items.reduce((a, r) => (r.message.length > a.length ? r.message : a), ''))
 const read = computed(() => Math.min(1, shown.value / Math.max(1, cur.value?.message.length ?? 1)))
 
 const SHOW = 6000 // idle time between quotes
@@ -85,10 +87,11 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
     <div class="stage">
       <ZurSprite class="zur" :mood="mood" :mouth="mouth" />
       <blockquote :key="i" class="bubble" aria-live="polite">
+        <span class="ghost" aria-hidden="true">“{{ longest }}”</span>
         <span v-if="mood === 'alert'" class="wait">Reading the next chat<i /><i /><i /></span>
         <template v-else>
           <span class="visually-hidden">{{ cur.message }}</span>
-          <span aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
+          <span class="said" aria-hidden="true">“{{ typed }}<span v-if="mood === 'talk'" class="caret" />{{ shown >= cur.message.length ? '”' : '' }}</span>
         </template>
       </blockquote>
     </div>
@@ -160,7 +163,7 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 9rem; /* fits the longest quote, so the box never grows while he types and Zur stays put */
+  display: grid; /* the longest quote sits invisibly in the same cell, so the bubble fits it exactly at any width */
   padding: var(--s-2);
   background: var(--c-text);
   color: var(--c-bg);
@@ -182,7 +185,9 @@ onBeforeUnmount(() => { stop(); io?.disconnect() })
   border-right: 11px solid var(--c-text);
   border-left: 0;
 }
-.wait { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--f-mono); font-size: var(--t-xs); color: color-mix(in srgb, var(--c-bg) 70%, transparent); }
+.bubble > * { grid-area: 1 / 1; }
+.bubble > .ghost { visibility: hidden; }
+.wait { align-self: start; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--f-mono); font-size: var(--t-xs); color: color-mix(in srgb, var(--c-bg) 70%, transparent); }
 .wait i { width: 3px; height: 3px; margin-left: 2px; background: currentColor; animation: dot 1s steps(1) infinite; }
 .wait i:nth-of-type(2) { animation-delay: 0.2s; }
 .wait i:nth-of-type(3) { animation-delay: 0.4s; }

@@ -200,6 +200,11 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             <div v-else class="sec-row"><UiButton to="/experience" variant="ghost">Full changelog →</UiButton></div>
             </div>
             <p class="toolkit label">Toolkit: <span v-for="s in toolkit" :key="s.id">{{ s.name }}</span></p>
+            <!-- the sidebar (and its sticky box) is hidden on narrow screens; show the box here,
+                 after Experiences and before the lead-in to Projects -->
+            <div v-if="data!.recommendations.length" class="rec-inline">
+              <RecommendationBox :items="data!.recommendations" />
+            </div>
             <div class="bridge">
               <p class="bridge-big">These pride-inducing creations, from over the years</p>
               <p>Though there's plenty more below to see</p>
@@ -253,10 +258,6 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
           <!-- 05 Contact -->
           <section id="contact" class="zone-sec contact" aria-labelledby="contact-title">
-            <!-- the sidebar (and its sticky box) is hidden on narrow screens; show the box here instead -->
-            <div v-if="data!.recommendations.length" class="rec-inline">
-              <RecommendationBox :items="data!.recommendations" />
-            </div>
             <div class="contact-inner">
               <CornerMarks />
               <h2 id="contact-title" class="contact-title">Are you ready to <span class="accent display">build</span> your idea?</h2>
@@ -288,7 +289,6 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 .dot { width: var(--s-2); height: var(--s-2); background: var(--c-accent); animation: blink 2.4s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
-.hero-roles { border-block: var(--b-line); background: var(--c-bg-deep); padding-block: var(--s-3); }
 /* phones: two equal buttons side by side, filling the width */
 @media (max-width: 40rem) {
   /* the two buttons float at the bottom of the screen, 4px up and 2px in from the
@@ -308,6 +308,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   .hero-a-top { gap: var(--s-2); } /* less room between the logos and the photo */
   .hero-logos > .label { text-align: center; }
 }
+.hero-roles { border-block: var(--b-line); background: var(--c-bg-deep); padding-block: var(--s-3); }
 
 /* A */
 .hero-a { display: grid; align-content: space-between; gap: var(--s-6); padding-top: calc(var(--s-7) - 16px); overflow: hidden; }
@@ -336,7 +337,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   padding-inline: var(--gutter);
 }
 .zone-side { display: none; }
-.rec-inline { max-width: 22rem; margin-bottom: var(--s-5); }
+.rec-inline { margin-block: var(--s-6) var(--s-2); }
 @media (min-width: 60rem) {
   .zone-grid { grid-template-columns: var(--zone-side) minmax(0, 1fr); gap: var(--s-5); }
   .zone-side { display: block; }
