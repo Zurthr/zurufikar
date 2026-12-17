@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zurfolio wiki · how everything works</title>
+<!--
+  Source of truth for this repo. Read this first; it says where everything lives
+  and why. Keep it current: when you change how something works, change it here
+  in the same commit. Last updated: 2026-12-18.
+-->
+<style>
+  :root {
+    --bg: #1e252b; --deep: #171d22; --card: #232c33; --line: #34404a;
+    --text: #e8ecef; --muted: #9aa7b2; --accent: #ff6a2b; --yellow: #ffd23f; --blue: #8fc8ff;
+    --mono: ui-monospace, 'Geist Mono', 'Cascadia Code', Consolas, monospace;
+    --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 var(--sans); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, kbd { font-family: var(--mono); font-size: 0.86em; background: var(--deep); border: 1px solid var(--line); padding: 0.05em 0.35em; }
+  pre { font-family: var(--mono); font-size: 13px; background: var(--deep); border: 1px solid var(--line); padding: 0.9rem 1rem; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; border: 0; padding: 0; }
+  .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 100vh; }
+  nav.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--deep); border-right: 1px solid var(--line); padding: 1.25rem 1rem 2rem; }
+  .brand { display: flex; align-items: baseline; gap: 0.4rem; font: 700 1.25rem var(--mono); letter-spacing: 0.04em; margin-bottom: 0.25rem; }
+  .brand b { color: var(--accent); }
+  .side small { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .search { width: 100%; margin: 1rem 0 0.75rem; padding: 0.5rem 0.65rem; background: var(--bg); color: var(--text); border: 1px solid var(--line); font: 13px var(--mono); outline: none; }
+  .search:focus { border-color: var(--accent); }
+  .side ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .side li a { display: block; padding: 0.3rem 0.55rem; color: var(--muted); font: 13px var(--mono); border-left: 2px solid transparent; }
+  .side li a::before { counter-increment: s; content: counter(s, decimal-leading-zero) '  '; color: var(--line); }
+  .side li a:hover, .side li a.on { color: var(--text); border-left-color: var(--accent); background: rgb(255 106 43 / 0.06); text-decoration: none; }
+  main { padding: 2.5rem clamp(1.25rem, 4vw, 3.5rem) 6rem; max-width: 62rem; }
+  header.top { border: 1px solid var(--line); background: linear-gradient(135deg, var(--card), var(--deep)); padding: 1.5rem 1.75rem; margin-bottom: 2.5rem; position: relative; box-shadow: 6px 6px 0 #000; }
+  header.top::before { content: ''; position: absolute; left: -1px; top: -1px; width: 14px; height: 14px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  header.top h1 { margin: 0 0 0.35rem; font: 700 1.9rem/1.2 var(--mono); }
+  header.top p { margin: 0; color: var(--muted); max-width: 46rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+  .pill { font: 12px var(--mono); padding: 0.15rem 0.55rem; border: 1px solid var(--line); color: var(--muted); }
+  .pill.hot { border-color: var(--accent); color: var(--accent); }
+  section { margin-top: 3rem; }
+  section > h2 { font: 700 1.3rem var(--mono); margin: 0 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); display: flex; gap: 0.6rem; align-items: baseline; }
+  section > h2 span { color: var(--accent); font-size: 0.85rem; }
+  h3 { font: 600 1rem var(--mono); margin: 1.75rem 0 0.5rem; color: var(--text); }
+  p, li { color: #cfd6dc; }
+  table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1rem; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); }
+  th { font: 600 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--deep); }
+  td code { white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.85rem; margin: 1rem 0; }
+  .card { background: var(--card); border: 1px solid var(--line); padding: 0.9rem 1rem; }
+  .card h4 { margin: 0 0 0.35rem; font: 600 14px var(--mono); color: var(--text); }
+  .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .note, .warn { border-left: 3px solid var(--blue); background: rgb(143 200 255 / 0.06); padding: 0.75rem 1rem; margin: 1rem 0; }
+  .warn { border-left-color: var(--yellow); background: rgb(255 210 63 / 0.06); }
+  .note p, .warn p { margin: 0.2rem 0; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font: 12.5px var(--mono); margin: 1rem 0; }
+  .flow span { border: 1px solid var(--line); background: var(--card); padding: 0.35rem 0.6rem; }
+  .flow i { color: var(--accent); font-style: normal; }
+  .hidden { display: none !important; }
+  @media (max-width: 52rem) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Contents">
+  <div class="brand">ZURU<b>+</b> <span style="font-size:13px;color:var(--muted)">wiki</span></div>
+  <small>source of truth · updated 2026-12-18</small>
+  <input class="search" type="search" placeholder="Filter sections…" aria-label="Filter sections" id="q">
+  <ol id="toc"></ol>
+</nav>
+
+<main>
+<header class="top">
+  <h1>Zurfolio: how everything works</h1>
+  <p>Zur's portfolio site: a Nuxt 4 app with a Supabase backend, deployed as a Node app on Hostinger. This page is the one place to read before changing anything: what lives where, how data flows, how each home-page piece behaves, and the house rules.</p>
+  <div class="pills">
+    <span class="pill hot">Nuxt 4 · Vue 3</span><span class="pill">Supabase (Postgres + Auth + Storage)</span><span class="pill">Node server on Hostinger</span><span class="pill">Branch: nuxt-redesign</span><span class="pill">Plain CSS + tokens</span>
+  </div>
+</header>
+
+<section id="quick">
+  <h2><span>01</span> Quick start</h2>
+<pre><code>npm install
+npm run dev          # Nuxt dev server (default port 3000; the local preview here runs on 3100)
+npm run build        # production build into .output/
+npm start            # node .output/server/index.mjs
+npm run seed:sql     # regenerate supabase/seed.sql from shared/seed.ts
+npm run og           # render public/og.png (social preview)
+npm run typecheck</code></pre>
+  <p>Node 22.21 or newer. Without Supabase credentials the site runs on the bundled content in <code>shared/seed.ts</code>, and <code>/admin</code> shows a setup notice.</p>
+  <h3>Environment (<code>.env</code>, git-ignored; template in <code>.env.example</code>)</h3>
+  <table>
+    <tr><th>Variable</th><th>What</th></tr>
+    <tr><td><code>NUXT_PUBLIC_SUPABASE_URL</code></td><td>Project URL (Settings › API).</td></tr>
+    <tr><td><code>NUXT_PUBLIC_SUPABASE_ANON_KEY</code></td><td>The publishable/anon key. Public by design: row level security limits it to reading published content.</td></tr>
+    <tr><td><code>NUXT_PUBLIC_SITE_URL</code></td><td>Canonical address for meta, sitemap and RSS. Default <code>https://zurufikar.dev</code>.</td></tr>
+  </table>
+  <div class="warn"><p><b>Never</b> put the Supabase secret/service key or the database password in the repo, in <code>.env</code> or in code. The app only needs the anon key; admin writes go through the signed-in admin's session.</p></div>
+</section>
+
+<section id="map">
+  <h2><span>02</span> Repository map</h2>
+  <table>
+    <tr><th>Path</th><th>What lives there</th></tr>
+    <tr><td><code>nuxt.config.ts</code></td><td>Head, fonts (Geist, Geist Mono, Jersey 10, Instrument Serif), runtime config, <code>/admin</code> client-only, Nitro <code>node-server</code> preset, dev-only allow-list for <code>*.trycloudflare.com</code>.</td></tr>
+    <tr><td><code>app/assets/css/tokens.css</code></td><td>Every colour, type size, space, border and motion value. Components use these variables only.</td></tr>
+    <tr><td><code>app/assets/css/base.css</code></td><td>Reset, typography, utility classes (<code>.label</code>, <code>.display</code>, <code>.visually-hidden</code>), the pixel scrollbar, hidden inner scrollbars.</td></tr>
+    <tr><td><code>app/pages/</code></td><td>Routes: <code>index</code> (home), <code>experience</code>, <code>work/[slug]</code>, <code>blog/index</code>, <code>blog/[slug]</code>, <code>admin/index</code>.</td></tr>
+    <tr><td><code>app/components/</code></td><td>All UI pieces (see <a href="#home">Home page anatomy</a>).</td></tr>
+    <tr><td><code>app/composables/</code></td><td><code>useSite</code> (fetches <code>/api/site</code>), <code>useSupabase</code> (browser client for the admin), <code>useZone</code> (active section + background fade), <code>useScrollSteps</code> (scroll hold for Highlights), <code>usePageMeta</code>, <code>format</code>.</td></tr>
+    <tr><td><code>app/utils/</code></td><td><code>highlights.ts</code> (builds the Highlights list), <code>adminSchema.ts</code> (every admin table and field), <code>experienceGroups.ts</code>, <code>pixelGear.ts</code>, <code>zurSprite.ts</code>.</td></tr>
+    <tr><td><code>server/api/</code></td><td><code>site.get</code> (everything the home page needs in one call), <code>experiences.get</code>, <code>projects/[slug]</code>, <code>posts</code>, <code>ping.get</code>.</td></tr>
+    <tr><td><code>server/utils/content.ts</code></td><td>The read layer: Supabase with a 5 s timeout, last-good cache, seed fallback.</td></tr>
+    <tr><td><code>server/routes/</code></td><td><code>sitemap.xml</code>, <code>rss.xml</code>.</td></tr>
+    <tr><td><code>shared/</code></td><td><code>types.ts</code> (all data shapes), <code>seed.ts</code> (bundled content), <code>palettes.ts</code> (colour palettes), <code>wordmark.ts</code> (ZURU pixel mark).</td></tr>
+    <tr><td><code>supabase/</code></td><td><code>schema.sql</code> (tables + RLS), <code>migrations/</code> (run in order on an existing project), <code>seed.sql</code> (generated).</td></tr>
+    <tr><td><code>public/</code></td><td>Icons/favicons, <code>Assets/Images</code> (hero layers, highlight images), <code>Assets/Icons/Marquee</code> (logos), <code>Assets/Videos</code>.</td></tr>
+    <tr><td><code>scripts/</code></td><td><code>og.mjs</code>, <code>seed-sql.mjs</code>, <code>sprite.mjs</code>.</td></tr>
+  </table>
+</section>
+
+<section id="data">
+  <h2><span>03</span> Data flow</h2>
+  <div class="flow"><span>Supabase tables</span><i>→</i><span>server/utils/content.ts</span><i>→</i><span>/api/site</span><i>→</i><span>useSite()</span><i>→</i><span>pages + components</span></div>
+  <ul>
+    <li><b>Reads</b> happen on the server with the anon key. Each table read has a 5-second timeout. On failure it serves the last good copy kept in memory, or the seed if nothing has loaded since the server started, so the site never breaks when Supabase is paused or slow.</li>
+    <li><b>Writes</b> only happen in <code>/admin</code>, in the browser, through the signed-in admin's Supabase session. RLS allows writes only for users listed in <code>public.admins</code>.</li>
+    <li><b>Highlights</b> are not a table: <code>buildHighlights()</code> in <code>app/utils/highlights.ts</code> takes projects and experiences with <code>featured = true</code>, newest first, at most 5.</li>
+    <li><b>Keep-alive:</b> a free Supabase project pauses after about a week idle. A daily Hostinger cron runs <code>curl -fsS https://zurufikar.dev/api/ping</code>; <code>/api/ping</code> reads one row and answers 503 if the database didn't respond.</li>
+  </ul>
+</section>
+
+<section id="db">
+  <h2><span>04</span> Database &amp; security</h2>
+  <table>
+    <tr><th>Table</th><th>Holds</th><th>Notes</th></tr>
+    <tr><td><code>profile</code></td><td>Name, headline, role, location, bio, email, links, CV, <code>theme</code>, <code>palettes</code></td><td>Single row, <code>id = 1</code>. Headline uses <code>[a|b|c]</code> slots for the rotating tagline.</td></tr>
+    <tr><td><code>experiences</code></td><td>Role, organisation, tag, location, mode, start/end, bullets, cover, photos, featured, rarity, kind_label</td><td>Grouped by organisation on the pages. First bullet is the Highlights summary.</td></tr>
+    <tr><td><code>projects</code></td><td>Title, slug, kind, summary, problem/role/result, stack, cover, <b>images (Gallery)</b>, links, year, featured, rarity, kind_label, experience_id</td><td><code>experience_id</code> ties a project to a role ("Part of the … set").</td></tr>
+    <tr><td><code>posts</code></td><td>Blog posts (markdown body), status, publish date, project/experience links</td><td>Public sees only published posts dated today or earlier.</td></tr>
+    <tr><td><code>tags</code></td><td>Name + colour for experience tags (Internship, Contract…)</td><td></td></tr>
+    <tr><td><code>skills</code>, <code>certifications</code>, <code>recommendations</code></td><td>Toolkit line, certificates/awards, quotes for the "Hear that..?" box</td><td>First 12 skills outside the "Focus" group form the toolkit line.</td></tr>
+    <tr><td><code>admins</code></td><td>User ids allowed to write</td><td>One admin login, no public sign-up.</td></tr>
+  </table>
+  <p>Policies: every content table has <b>public read</b> and <b>admin write</b> (<code>public.is_admin()</code>). Storage bucket writes are admin-only. Schema changes go in a new file under <code>supabase/migrations/</code> and into <code>schema.sql</code>.</p>
+  <h3>One-time setup</h3>
+  <ol>
+    <li>SQL Editor: run <code>supabase/schema.sql</code>, then <code>supabase/seed.sql</code> (re-running seed clears and refills every content table).</li>
+    <li>Authentication: turn off <b>Allow new users to sign up</b>; add the one admin user.</li>
+    <li><code>insert into public.admins (user_id) values ('&lt;that user id&gt;');</code></li>
+  </ol>
+</section>
+
+<section id="admin">
+  <h2><span>05</span> Admin (<code>/admin</code>)</h2>
+  <p>Client-rendered page (<code>ssr: false</code>). Sign in with the admin email + password, then pick a table on the left. Every table, field, hint and list label comes from <code>app/utils/adminSchema.ts</code>; add a field there and it appears in the editor (<code>AdminEditor.vue</code>).</p>
+  <div class="grid">
+    <div class="card"><h4>Highlight checkbox</h4><p>Each project/experience row has a checkbox at the front. Five slots shared between both tables.</p></div>
+    <div class="card"><h4>Rarity &amp; kind</h4><p>Legendary = gold, Radiant = orange, Mythic = light blue. Empty: Legendary for projects, Radiant for experiences. <code>kind_label</code> overrides the eyebrow word.</p></div>
+    <div class="card"><h4>Gallery / Photos</h4><p>One path or URL per line, or upload. On Highlights the <b>first image is shown large</b>, the next three beside it. Experience photos also pop up on the Experiences TV.</p></div>
+    <div class="card"><h4>Palette tab</h4><p><code>AdminPalette.vue</code>: preview built-in palettes, add your own with [+], set the active one (<code>profile.theme</code>). <code>app.vue</code> writes it onto <code>:root</code>.</p></div>
+    <div class="card"><h4>Tags</h4><p>Pick or create a coloured tag for an experience straight from its form.</p></div>
+    <div class="card"><h4>Organisation suggest</h4><p>Typing an organisation offers existing ones, so roles group together like LinkedIn.</p></div>
+  </div>
+</section>
+
+<section id="home">
+  <h2><span>06</span> Home page anatomy (<code>app/pages/index.vue</code>)</h2>
+  <p>Top to bottom. The hero is outside the "zone"; everything after the roles marquee sits in the sticky content zone with a sidebar (wide screens) and a section bar.</p>
+  <table>
+    <tr><th>Piece</th><th>Component</th><th>Behaviour</th></tr>
+    <tr><td>Kicker + headline</td><td><code>HeroTagline.vue</code>, <code>PixelSerif.vue</code></td><td>"Zur handles the <i>verb</i> of <i>thing</i> with <i>ending</i>." Three slots rotate, staggered 0.5 s and then 0.3 s. On wide screens the ending is drawn as a pixel-art serif (canvas, Georgia bold, snapped pixels); on phones everything is one font (Jersey 10). Kicker shows role with an orange <code>@</code> before the location.</td></tr>
+    <tr><td>Buttons</td><td><code>UiButton</code></td><td>"See the work" → <code>#work</code>, "Get in touch" → <code>#contact</code>. Phones: fixed at the bottom of the screen, hidden once the roles marquee reaches them.</td></tr>
+    <tr><td>Where I've been</td><td><code>HeroLogos.vue</code></td><td>Logos in fixed slots, grouped by shape (<code>wide</code> wordmarks vs <code>mark</code> emblems), swapping one at a time with a short glitch. List and per-logo scale live in <code>index.vue</code> (<code>logos</code>). Files in <code>public/Assets/Icons/Marquee/</code>; logos are recoloured to flat white.</td></tr>
+    <tr><td>Hero photo</td><td><code>HeroArt.vue</code></td><td>See <a href="#hero">Hero photo</a>.</td></tr>
+    <tr><td>Roles marquee</td><td><code>RolesMarquee.vue</code></td><td>Huge edge-to-edge scrolling roles; lead roles solid accent, rest outlined.</td></tr>
+    <tr><td>Section bar</td><td><code>ZoneBar.vue</code>, <code>useZone</code></td><td>One "platformer track": the current section's stretch is wide, others narrow; a pocket-size Zur runs along it with scroll and collects each section icon. Shows current section + "Next" with a pixel chevron. Full width on phones.</td></tr>
+    <tr><td>Sidebar</td><td><code>ZoneNav</code>, <code>SideMachine</code>, <code>RecommendationBox</code></td><td>Index (<code>.zur { … }</code>), a little gear "computer", and the "Hear that..?" recommendations bubble (sized to its longest quote).</td></tr>
+    <tr><td>Background</td><td><code>ZoneFx.vue</code></td><td>Pixel gears on the edges and, on screens ≥1536px, a pipe beside the index with orange blobs flowing up. Fades in as the zone reaches the top.</td></tr>
+    <tr><td>Highlights</td><td><code>HighlightInventory.vue</code></td><td>See <a href="#highlights">Highlights</a>.</td></tr>
+    <tr><td>Experiences</td><td><code>ExperienceTV.vue</code>, <code>TimelineEntry</code></td><td>Tickets fed into a TV: the card at the slot is "on air", its photos pop up and shift with scroll. Later experiences sit behind a "corrupted" View full changelog ticket. Phones: no TV, tickets become rows. Recommendations box appears after this section on phones.</td></tr>
+    <tr><td>Projects</td><td>in <code>index.vue</code></td><td>Non-highlighted projects as cartridges linking to <code>/work/[slug]</code>.</td></tr>
+    <tr><td>Writing, Contact</td><td><code>BlogCard</code>, <code>CornerMarks</code></td><td>Latest posts; contact block with email (or first link) and other links.</td></tr>
+  </table>
+</section>
+
+<section id="hero">
+  <h2><span>07</span> Hero photo (<code>HeroArt.vue</code>)</h2>
+  <p>A browser-style window ("zuru.jpg" tab) holding a layered photo, with three tilted cards around it: the first three highlights (a project with a page shows as a cartridge, a role as a ticket).</p>
+  <h3>Layers, back to front</h3>
+  <ol>
+    <li><code>public/Assets/Images/Me-bg.jpg</code>: background plate (NTU sign + foliage) with the person removed and the gap filled; graded muted, more so in the bottom 20%.</li>
+    <li>Grey dot bits: along the bottom (3 high at the edges, 1 in the middle) and hanging from the top-left/top-right edges. They breathe in a wave across columns.</li>
+    <li>Stray pixels: single dots break off the bands or appear near the head, drift 8px in 2px steps and fade (1–2 s apart, at most 3, only while on screen).</li>
+    <li><code>public/Assets/Images/Me-1.webp</code>: cut-out of Zur, slight orange warmth at the bottom.</li>
+    <li>Orange dot bits on the person (2 high at the edges, none in the middle), masked to the cut-out.</li>
+    <li>Selection box on the head: white corner brackets with yellow ticks outside, breathing. On hover (or keyboard focus) it closes into a thin box with square handles and an orange tag <code>zur 99.3%</code>.</li>
+    <li>Scanlines.</li>
+  </ol>
+  <div class="note"><p>No face glitch any more (removed on request). Photo props: <code>background</code>, <code>cutout</code>. The box position is the <code>.sel</code> rule.</p></div>
+</section>
+
+<section id="highlights">
+  <h2><span>08</span> Highlights (<code>HighlightInventory.vue</code>)</h2>
+  <p>An RPG-style inventory. Items are the five featured projects/experiences from <code>buildHighlights()</code>. Rarity sets the colour (dots, outlines, set badge, icons from <code>RarityIcon.vue</code>).</p>
+  <div class="grid">
+    <div class="card"><h4>Desktop: scroll hold</h4><p>The section pins and scrolling steps through items (<code>useScrollSteps</code>): gentle snap to each item's middle, a dead zone so boundaries don't flicker, crossfades that follow scroll direction. The item bar opens while scrolling and folds after ~1 s; dots breathe for 2 s after.</p></div>
+    <div class="card"><h4>Phones: swipe</h4><p>Page scrolls normally; a short lock when the window first arrives under the bar. Swipe or tap arrows to move through an infinite carousel. Header: active item square in the middle of five, rarity/kind either side, title floating below.</p></div>
+    <div class="card"><h4>Picture area</h4><p>Gallery of 2+ images: first large, next three in a column beside it. One image fills the area. None: the cover (image or <code>.mp4</code>), else the title's first letter.</p></div>
+    <div class="card"><h4>Stats panel</h4><p>Quote (summary), "Part of the [org] set" when a project is tied to a role, facts (Problem/Role/Result or Role/When/Where), skills floating on the picture, Inspect ▶ to the page.</p></div>
+  </div>
+  <p>Dot backdrop: pixel-shaped dot pieces in the rarity colour (top band with a dip, bottom-left and bottom-right pieces), split into per-column layers that breathe in a wave; stray pixels drift off them. On phones the top pieces echo the bottom ones, 1 block minimum.</p>
+</section>
+
+<section id="pages">
+  <h2><span>09</span> Other pages &amp; routes</h2>
+  <table>
+    <tr><th>Route</th><th>What</th></tr>
+    <tr><td><code>/experience</code></td><td>Full changelog, grouped by organisation (<code>experienceGroups.ts</code>), newest first, with skills.</td></tr>
+    <tr><td><code>/work/[slug]</code></td><td>Project case study: problem, role, result, stack, gallery, links, related posts.</td></tr>
+    <tr><td><code>/blog</code>, <code>/blog/[slug]</code></td><td>Posts (markdown via <code>marked</code>), <code>ArticleLayout</code>.</td></tr>
+    <tr><td><code>/rss.xml</code>, <code>/sitemap.xml</code></td><td>Generated from published content.</td></tr>
+    <tr><td><code>/api/ping</code></td><td>Keep-alive health check (see Data flow).</td></tr>
+  </table>
+</section>
+
+<section id="design">
+  <h2><span>10</span> Design system &amp; house rules</h2>
+  <ul>
+    <li><b>Tokens only.</b> Colours, sizes, spaces and durations come from <code>tokens.css</code> variables. Palette 1.0 is the default; the active palette overrides the colour variables at runtime.</li>
+    <li><b>Pixel language.</b> Hard steps (<code>steps()</code>), whole-pixel movement, square dots on a 10px grid, hard black drop shadows (<code>4px 4px 0 #000</code>), no blur-heavy effects.</li>
+    <li><b>Colours:</b> background graphite <code>#1e252b</code>, accent orange <code>#ff6a2b</code>/<code>#ff8c42</code>, yellow <code>#ffd23f</code>, light blue <code>#a9d6ff</code>. Glitches use light orange/yellow/grey/light blue, never pink/cyan.</li>
+    <li><b>Fonts:</b> Geist (body), Geist Mono (labels), Jersey 10 (display/pixel headings), pixel-serif canvas for the hero ending.</li>
+    <li><b>Motion:</b> every animation stops under <code>prefers-reduced-motion</code>. Decorative layers are <code>aria-hidden</code>.</li>
+    <li><b>Breakpoints:</b> phones ≤40rem (640px), narrow ≤60rem (960px; sidebar hidden, Highlights swipes), wide ≥96rem (1536px; left gears + pipe).</li>
+    <li><b>Nothing sticks out sideways</b> on phones: some browsers ignore <code>overflow-x: clip</code>, so keep tilted cards inside the screen.</li>
+  </ul>
+</section>
+
+<section id="deploy">
+  <h2><span>11</span> Deploy &amp; hosting</h2>
+  <ol>
+    <li>Hostinger hPanel › Websites › Add website › <b>Node.js web app</b>; connect the GitHub repo + branch.</li>
+    <li>Node 22+. Build <code>npm run build</code>, start <code>npm start</code>, entry <code>.output/server/index.mjs</code>.</li>
+    <li>Add the three <code>NUXT_PUBLIC_*</code> variables as environment variables.</li>
+    <li>Attach <code>zurufikar.dev</code> to the app so Hostinger creates its DNS zone (A record for <code>@</code>, CNAME/A for <code>www</code>), then install the free SSL.</li>
+    <li>Cron (daily): <code>curl -fsS https://zurufikar.dev/api/ping</code>.</li>
+  </ol>
+  <div class="warn"><p>Status on 2026-12-18: the domain uses Hostinger's nameservers but they had no DNS zone for it yet, so it didn't resolve. Also, this dev machine's hosts file had <code>127.0.0.1 Zurufikar.dev</code>, which sends the domain to a local VMware service; remove that line to see the real site.</p></div>
+  <h3>Temporary public preview</h3>
+  <p><code>cloudflared tunnel --url http://localhost:&lt;port&gt;</code> gives a random <code>*.trycloudflare.com</code> address for the dev server (installed via winget; may need the full path <code>C:\Program Files (x86)\cloudflared\cloudflared.exe</code> until a new terminal picks up PATH).</p>
+</section>
+
+<section id="git">
+  <h2><span>12</span> Git &amp; workflow</h2>
+  <ul>
+    <li><code>nuxt-redesign</code>: this Nuxt site (active). <code>master</code>: the old Laravel "Spacefolio" build. <code>nuxt-redesign-backup</code>: safety copy.</li>
+    <li>Commits are authored by Zur. <b>No</b> "Co-Authored-By Claude" lines.</li>
+    <li>Another assistant session may be working in the same checkout: don't rewrite history, stash, or commit unless asked.</li>
+    <li>When something here stops being true, update this file in the same commit.</li>
+  </ul>
+</section>
+
+<section id="howto">
+  <h2><span>13</span> How do I…</h2>
+  <table>
+    <tr><th>Task</th><th>Do this</th></tr>
+    <tr><td>Change site content</td><td><code>/admin</code>. Or edit <code>shared/seed.ts</code> + <code>npm run seed:sql</code> for the bundled fallback.</td></tr>
+    <tr><td>Add images to a highlight</td><td>Put files under <code>public/Assets/Images/Highlights/</code> (or upload in the admin), then list them in the item's Gallery, first = large.</td></tr>
+    <tr><td>Add a "Where I've been" logo</td><td>Save an SVG/PNG to <code>public/Assets/Icons/Marquee/</code>, add <code>[file, alt, 'wide'|'mark', scale?]</code> to <code>logos</code> in <code>index.vue</code>.</td></tr>
+    <tr><td>Change the headline</td><td>Admin › Profile › headline, using <code>[option|option]</code> slots.</td></tr>
+    <tr><td>Change colours</td><td>Admin › Palette, or edit <code>shared/palettes.ts</code> / <code>tokens.css</code>.</td></tr>
+    <tr><td>Add a database field</td><td>New migration in <code>supabase/migrations/</code> + <code>schema.sql</code>, the type in <code>shared/types.ts</code>, the field in <code>adminSchema.ts</code>, seed in <code>shared/seed.ts</code>.</td></tr>
+    <tr><td>Change the hero photo</td><td>Replace <code>Me-bg.jpg</code> (background without the person) and <code>Me-1.webp</code> (transparent cut-out, same size, aligned).</td></tr>
+  </table>
+</section>
+
+<section id="open">
+  <h2><span>14</span> Open items before publishing</h2>
+  <ul>
+    <li>Confirm which organisation names can be shown publicly: Turkish Aerospace (TUSAS), Bank Indonesia, SKK Migas, KAAN. Telkomsel's logo shows although it isn't one of the listed experiences.</li>
+    <li>Confirm speed/result figures, overlapping dates, HDB and Archipel descriptions, and V-Grid placeholder text.</li>
+    <li>Add the gallery paths for V-Grid (<code>vgrid-1.webp</code>, <code>vgrid-2.webp</code>) and AKSARA (<code>aksara-1.webp</code>) in the admin.</li>
+    <li>Rotate the Supabase secret key and database password that were shared in a chat.</li>
+    <li>Fix the zurufikar.dev DNS zone on Hostinger (see Deploy).</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script>
+  // build the contents list from the sections, highlight the one in view, filter by text
+  const toc = document.getElementById('toc')
+  const secs = [...document.querySelectorAll('main section')]
+  for (const s of secs) {
+    const li = document.createElement('li')
+    const a = document.createElement('a')
+    a.href = '#' + s.id
+    a.textContent = s.querySelector('h2').textContent.replace(/^\d+\s*/, '')
+    li.appendChild(a); toc.appendChild(li)
+  }
+  const links = [...toc.querySelectorAll('a')]
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id))
+  }, { rootMargin: '-20% 0px -70% 0px' })
+  secs.forEach((s) => io.observe(s))
+  document.getElementById('q').addEventListener('input', (ev) => {
+    const q = ev.target.value.trim().toLowerCase()
+    secs.forEach((s, i) => {
+      const hit = !q || s.textContent.toLowerCase().includes(q)
+      s.classList.toggle('hidden', !hit)
+      links[i].parentElement.classList.toggle('hidden', !hit)
+    })
+  })
+</script>
+</body>
+</html>

@@ -57,3 +57,7 @@ This needs a plan with **Node.js web apps** (Business or Cloud hosting).
 | `supabase/` | Schema with row level security, generated seed |
 | `scripts/og.mjs` | `npm run og` renders `public/og.png`, the default social preview |
 | `shared/wordmark.ts` | The ZURU pixel wordmark grid, used by the site and the preview image |
+
+## Wiki
+
+`docs/wiki.html` is the source of truth for how everything works: open it in a browser before changing things, and update it in the same commit when behaviour changes.
