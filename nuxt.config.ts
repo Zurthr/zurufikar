@@ -2,6 +2,8 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
+  // dev server only: let Cloudflare quick tunnels (*.trycloudflare.com) reach it
+  vite: { server: { allowedHosts: ['.trycloudflare.com'] } },
 
   css: ['~/assets/css/tokens.css', '~/assets/css/base.css'],
 

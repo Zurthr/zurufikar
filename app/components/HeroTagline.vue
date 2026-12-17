@@ -39,7 +39,10 @@ const slotIndex = (i: number) => parts.value.slice(0, i).filter((p) => p.slot).l
         <span v-if="!p.slot" class="t-text">{{ p.text }}</span>
         <span v-else class="t-slot" :class="`t-slot-${slotIndex(i)}`">
           <span :key="p.opts.length > 1 ? tickOf(slotIndex(i)) : 0" class="t-word display" :class="{ 'is-new': tickOf(slotIndex(i)) > 0 && p.opts.length > 1 }">
-            <PixelSerif v-if="slotIndex(i) === 2" :text="p.opts[tickOf(2) % p.opts.length]!" />
+            <template v-if="slotIndex(i) === 2">
+              <PixelSerif :text="p.opts[tickOf(2) % p.opts.length]!" />
+              <span class="ending-plain">{{ p.opts[tickOf(2) % p.opts.length] }}</span>
+            </template>
             <template v-else>{{ p.opts[tickOf(slotIndex(i)) % p.opts.length] }}</template>
           </span>
         </span>
@@ -63,6 +66,20 @@ const slotIndex = (i: number) => parts.value.slice(0, i).filter((p) => p.slot).l
 .t-slot-0 + .t-text { display: inline-block; margin-left: 0.3em; }
 /* inline slots clip with overflow: clip, which (unlike hidden) keeps the words on the line's baseline */
 .t-slot-0:has(+ .t-text), .t-slot-2 { overflow: clip; overflow-clip-margin: 0.1em; }
+
+/*
+ * phones: one font at one size, so the line reads calmly; only colour marks the parts
+ * (grey joining words, orange verb, white phrase and ending). The ending drops the
+ * pixel-art serif here and uses the same pixel font as the rest.
+ */
+.ending-plain { display: none; }
+@media (max-width: 40rem) {
+  .tagline { font-weight: 400; letter-spacing: 0; }
+  .t-text, .t-word, .t-slot-2 .t-word { font-family: var(--f-display); font-size: min(2.5rem, 11.5cqi); line-height: 1.02; }
+  .t-slot-2 .t-word, .t-slot-1 .t-word { color: var(--c-text); }
+  .t-slot-2 .pixel-serif { display: none; }
+  .t-slot-2 .ending-plain { display: inline; }
+}
 
 /* each new word rises in; CSS-only so it doesn't wait on animation frames */
 .t-word.is-new { animation: rise var(--d-slow) var(--ease) both; }

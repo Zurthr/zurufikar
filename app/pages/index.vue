@@ -82,6 +82,29 @@ const barCmp = ref<{ $el: HTMLElement } | null>(null)
 const bar = computed(() => barCmp.value?.$el ?? null)
 const { active, bgOpacity } = useZone(sections, bar)
 
+/*
+ * Phones: the hero's two buttons float at the bottom of the screen until the
+ * roles marquee scrolls up to meet them, then they slide away (and come back
+ * when scrolling up past it again).
+ */
+const ctaEl = ref<HTMLElement | null>(null)
+const marqueeCmp = ref<{ $el: HTMLElement } | null>(null)
+const ctaGone = ref(false)
+function checkCta() {
+  const m = marqueeCmp.value?.$el, c = ctaEl.value
+  if (!m || !c) return
+  ctaGone.value = m.getBoundingClientRect().top <= c.getBoundingClientRect().bottom
+}
+onMounted(() => {
+  window.addEventListener('scroll', checkCta, { passive: true })
+  window.addEventListener('resize', checkCta)
+  checkCta()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', checkCta)
+  window.removeEventListener('resize', checkCta)
+})
+
 usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. ${profile.value.minecraft_line}` })
 </script>
 
@@ -91,9 +114,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
     <section class="hero hero-a" aria-labelledby="hero-title">
       <div class="wrap hero-a-top">
         <div class="hero-copy">
-          <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} · {{ profile.location }}</p>
+          <p class="label hero-kicker"><span class="dot" aria-hidden="true" /> {{ profile.role }} <span class="at-loc"><span class="at">@</span> {{ profile.location }}</span></p>
           <HeroTagline id="hero-title" class="hero-title" :text="profile.headline" />
-          <div class="hero-cta">
+          <div ref="ctaEl" class="hero-cta" :class="{ gone: ctaGone }">
             <UiButton to="#work">See the work</UiButton>
             <UiButton to="#contact" variant="ghost">Get in touch</UiButton>
           </div>
@@ -104,7 +127,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
         </div>
         <HeroArt :items="highlights" :name="profile.name" />
       </div>
-      <RolesMarquee class="hero-roles" :roles="roles" />
+      <RolesMarquee ref="marqueeCmp" class="hero-roles" :roles="roles" />
     </section>
 
     <!-- Sticky content zone: sidebar + title bar + background that fades in -->
@@ -258,11 +281,33 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 
 <style scoped>
 /* Hero */
-.hero-kicker { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
+.hero-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-2); margin-bottom: var(--s-4); }
+/* "@ location" never splits, so the @ always wraps with the place */
+.at-loc { white-space: nowrap; }
+.at { color: var(--c-accent); }
 .dot { width: var(--s-2); height: var(--s-2); background: var(--c-accent); animation: blink 2.4s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
 .hero-roles { border-block: var(--b-line); background: var(--c-bg-deep); padding-block: var(--s-3); }
+/* phones: two equal buttons side by side, filling the width */
+@media (max-width: 40rem) {
+  /* the two buttons float at the bottom of the screen, 4px up and 2px in from the
+     edges, until the roles marquee reaches them (see checkCta) */
+  .hero-copy > .hero-cta {
+    position: fixed; z-index: 40; left: 2px; right: 2px; bottom: 4px;
+    display: grid; grid-template-columns: 1fr auto; gap: 4px; margin: 0;
+    transition: transform 0.28s steps(5), opacity 0.28s steps(5);
+  }
+  .hero-copy > .hero-cta.gone { transform: translateY(calc(100% + 8px)); opacity: 0; pointer-events: none; }
+  .hero-copy > .hero-cta > * { justify-content: center; min-height: 0; padding: var(--s-2) var(--s-3); box-shadow: 3px 3px 0 #000; }
+  .hero-copy > .hero-cta > :last-child { background: var(--c-bg-deep); font-size: var(--t-xs); }
+  /* the copy centres on phones */
+  .hero-copy { text-align: center; }
+  .hero-copy > .hero-kicker { display: block; text-align: center; }
+  .hero-copy > .hero-kicker .dot { display: none; }
+  .hero-a-top { gap: var(--s-2); } /* less room between the logos and the photo */
+  .hero-logos > .label { text-align: center; }
+}
 
 /* A */
 .hero-a { display: grid; align-content: space-between; gap: var(--s-6); padding-top: calc(var(--s-7) - 16px); overflow: hidden; }

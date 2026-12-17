@@ -104,5 +104,14 @@ onBeforeUnmount(() => { clearTimeout(timer); clearTimeout(swap) })
   78% { transform: translateX(-3px); clip-path: inset(0 0 50% 0); }
   100% { transform: translateX(0); clip-path: inset(0); opacity: 1; }
 }
+/* phones: two wordmarks on the first row, the emblem centred on its own row below;
+   the third wordmark slot sits out */
+@media (max-width: 40rem) {
+  .logos { justify-content: center; gap: var(--s-3) var(--s-5); }
+  .logos li:nth-child(3) { display: none; }
+  .logos li:nth-child(4) { flex-basis: 100%; }
+  .logos li.wide { --h: 18px; }
+  .logos li.mark { --h: 28px; }
+}
 @media (prefers-reduced-motion: reduce) { .corrupt img { animation: none; } }
 </style>

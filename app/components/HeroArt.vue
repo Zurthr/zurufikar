@@ -201,13 +201,13 @@ onMounted(() => { const i = meEl.value; if (i && i.complete && !i.naturalWidth) 
 .ticket:hover .t-body small { text-decoration: underline; }
 
 @media (max-width: 40rem) {
-  .art { padding: 2.5rem 1.5rem 3rem; }
+  .art { padding-inline: 1.5rem; padding-top: 1.5rem; }
   .cart { width: 6.5rem; }
   .ticket { width: 10rem; grid-template-columns: 3.75rem 1fr; }
   .ticket::before { left: 3.75rem; }
   .ticket::after { left: calc(3.75rem - 5px); }
-  .c1 { left: -0.5rem; }
-  .c2 { right: -0.5rem; }
+  .c1 { left: 0; } /* tilted, they still land inside the screen's edges */
+  .c2 { right: 0; }
   .c3 { left: -0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .face img, .mosaic { animation: none; } }
