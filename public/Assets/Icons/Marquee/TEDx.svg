@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="40" viewBox="0 0 128 40">
+  <!-- TEDx wordmark: bold "TED" with a lowercase "x" tucked in at the top right -->
+  <text x="0" y="36" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="800" font-size="46" letter-spacing="-2" fill="#e62b1e">TED<tspan font-size="30" dy="-14" letter-spacing="0">x</tspan></text>
+</svg>

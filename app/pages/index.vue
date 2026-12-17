@@ -66,9 +66,12 @@ const logos = ([
   ['Bangkit', 'Bangkit Academy', 'wide', 1.2],
   ['NTU', 'NTU Singapore', 'wide', 1.35],
   ['NUSC.png', 'NUS College', 'wide', 1.35],
+  ['Blu.png', 'blu by BCA Digital', 'wide'],
+  ['TEDx', 'TEDx', 'wide'],
   ['SKKMigas', 'SKK Migas', 'mark'],
   ['TUSAS', 'Turkish Aerospace', 'mark'],
   ['IISMA', 'IISMA', 'mark'],
+  ['AIESECSG', 'AIESEC in NTU', 'mark'],
 ] as [string, string, 'wide' | 'mark', number?][]).map(([n, alt, shape, scale]) => ({ src: `/Assets/Icons/Marquee/${n.includes('.') ? n : `${n}.svg`}`, alt, shape, scale }))
 
 const sections: ZoneSection[] = [
