@@ -10,16 +10,90 @@
  * experiences" teaser the TV loses signal and glitches. Narrow screens: no TV.
  */
 export interface TvChannel { key: string; title: string; role: string; photos: string[] }
+/*
+ * Each ticket is read by the slot's scanner before it plays: the read starts as
+ * it comes into view; two diagonal fronts come down from the top corners, the
+ * unread part narrowing as an isosceles trapezoid until it's gone. Once read,
+ * the TV switches to it.
+ */
 const props = defineProps<{ channels: TvChannel[]; list: HTMLElement | null; more: HTMLElement | null }>()
+/* b: the read is timed, not scrolled: 12 hard steps, 0.1 s each, over the whole ticket */
+const SCAN_STEPS = 12
+const SCAN_MS = 100
+const scanned = new Set<number>()
+let scanT: ReturnType<typeof setInterval> | undefined
+function startScan(k: number) {
+  clearInterval(scanT)
+  scanning.value = k
+  scanP.value = 0
+  let n = 0
+  scanT = setInterval(() => {
+    n++
+    scanP.value = Math.min(1, n / SCAN_STEPS)
+    if (n <= SCAN_STEPS) { paintScan(); return } // the last step paints the ticket fully read
+    {
+      clearInterval(scanT)
+      scanned.add(k)
+      scanning.value = -1
+      // read: the ticket blinks once in orange
+      const el = props.list?.children[k] as HTMLElement | undefined
+      if (el) { el.setAttribute('data-read', ''); setTimeout(() => el.removeAttribute('data-read'), 420) }
+      update()
+    }
+  }, SCAN_MS)
+  paintScan()
+}
+const FRONT = 0.22 // the front's width, in t
+const pt = ([x, y]: [number, number]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`
+const mirror = ([x, y]: [number, number]): [number, number] => [100 - x, y]
+/*
+ * The fronts, u + K(1 - v) <= t (u: 0 at the outer edge to
+ * 1 in the middle, v: 0 at the bottom to 1 at the top), t running 0 → 1 + K.
+ * Once t > K a front spans the full height, so the unread part is an isosceles
+ * trapezoid, narrower at the top, closing to nothing.
+ */
+const K = 0.6
+type P = [number, number]
+function endsC(t: number): [P, P] {
+  const a: P = t <= 1 ? [t * 50, 0] : [50, ((t - 1) / K) * 100] // on the top, or the middle
+  const b: P = t <= K ? [0, (t / K) * 100] : [Math.min(t - K, 1) * 50, 100] // on the outer edge, or the bottom
+  return [a, b]
+}
+function readPolyC(t: number) {
+  if (t <= 0) return 'polygon(0 0, 0 0, 0 0)'
+  if (t >= 1 + K) return 'polygon(0 0, 100% 0, 100% 100%, 0 100%)'
+  const [a, b] = endsC(t)
+  const left: P[] = [[0, 0], ...(t > 1 ? [[50, 0] as P] : []), a, b, ...(t > K ? [[0, 100] as P] : [])]
+  return `polygon(${[...left, [0, 0] as P, [100, 0] as P, ...left.slice(1).map(mirror).reverse(), [100, 0] as P].map(pt).join(', ')})`
+}
+function frontPolyC(t: number) {
+  if (t <= 0 || t >= 1 + K + FRONT) return 'polygon(0 0, 0 0, 0 0)'
+  const o = endsC(Math.min(t, 1 + K)), i = endsC(Math.max(t - FRONT, 0))
+  const l: P[] = [i[0], o[0], o[1], i[1], i[0]]
+  return `polygon(${[...l, ...l.map(mirror)].map(pt).join(', ')})`
+}
+function paintScan() {
+  const items = props.list ? ([...props.list.children] as HTMLElement[]) : []
+  items.forEach((el, k) => {
+    el.toggleAttribute('data-scan', k === scanning.value)
+    if (k !== scanning.value) return
+    el.style.setProperty('--scan', String(scanP.value))
+    const t = scanP.value * (1 + K + FRONT)
+    el.style.setProperty('--scan-read', readPolyC(t - FRONT))
+    el.style.setProperty('--scan-front', frontPolyC(t))
+  })
+}
+const scanning = ref(-1) // b: the ticket being read
+const scanP = ref(0)
 
 const tv = ref<HTMLElement>()
 const on = ref(false)
-const active = ref(0) // the card at the slot, on air
+const active = ref(0) // the ticket on air (-1: none yet)
 const glitch = ref(false)
 const settled = ref(false) // scrolling has stopped: the photos settle in
 
 const MAX_WINDOWS = 4
-const channel = computed(() => props.channels[active.value])
+const channel = computed(() => (active.value >= 0 ? props.channels[active.value] : undefined))
 const windows = computed(() => (glitch.value || !channel.value ? [] : channel.value.photos.slice(0, MAX_WINDOWS).map((src, i) => ({ src, i, key: `${channel.value!.key}-${i}` }))))
 const name = (i: number) => `IMG_${String(i + 1).padStart(2, '0')}`
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -35,23 +109,45 @@ function setStop() {
   tv.value.parentElement?.style.setProperty('--tv-h-px', `${tv.value.offsetHeight}px`) // for the slot opening
 }
 
+
 function update() {
-  if (!tv.value || !props.list) return
+  if (!tv.value || !props.list || !tv.value.offsetParent) return // hidden on phones
   on.value = tv.value.getBoundingClientRect().top <= stickTop() + 1
-  const line = slot() + FED
+  const s = slot()
   const items = [...props.list.children] as HTMLElement[]
-  // fed in = the card has gone all the way through the slot; the next one is at the slot, on air
-  const fed = items.filter((el) => el.getBoundingClientRect().bottom < line).length
-  active.value = Math.min(fed, props.channels.length - 1)
-  // how far the on-air ticket has gone into the slot, 0 to 1, picks the photo in front
-  const card = items[active.value]
+  // fed in = the card has gone all the way through the slot
+  const fed = items.filter((el) => el.getBoundingClientRect().bottom < s + FED).length
+  const d = (el: HTMLElement) => s - el.getBoundingClientRect().top // how far its hold has run past the slot
+  const stepOf = (el?: HTMLElement) => (el && parseFloat(getComputedStyle(el).getPropertyValue('--step'))) || 150
+  let progress = 0
+  let read = -1
+  {
+    const vh = innerHeight
+    const tkTop = (el: HTMLElement) => (el.firstElementChild as HTMLElement | null)?.getBoundingClientRect().top ?? Infinity
+    if (items[0] && tkTop(items[0]) > vh) { scanned.clear(); clearInterval(scanT); scanning.value = -1 } // list below the screen: read again next time
+    let at = -1
+    items.forEach((el, k) => { if (d(el) > 2) at = k }) // the ticket that has reached the slot
+    // skipped ahead past tickets still waiting: count them as read, read the one at the slot
+    if (at >= 0 && !scanned.has(at) && scanning.value < 0) { // never cut a read short: wait for it to finish
+      for (let k = 0; k < at; k++) scanned.add(k)
+      startScan(at)
+    }
+    // otherwise a ticket is read as soon as it rises into view at the bottom of the screen
+    if (scanning.value < 0) {
+      const k = items.findIndex((el, i) => !scanned.has(i) && tkTop(el) < vh * 0.95)
+      if (k >= 0) startScan(k)
+    }
+    let a = at
+    while (a >= 0 && !scanned.has(a)) a-- // not read yet: the last one read stays on
+    active.value = a
+    if (a >= 0) progress = d(items[a]!)
+    read = scanning.value
+  }
+  paintScan()
+  void read
   const n = windows.value.length
-  if (card && n > 1) {
-    // the ticket holds at the slot for one step of scrolling per extra photo
-    const step = parseFloat(getComputedStyle(card).getPropertyValue('--step')) || 150
-    front.value = Math.min(Math.max(Math.floor((slot() - card.getBoundingClientRect().top) / step), 0), n - 1)
-  } else front.value = 0
-  glitch.value = fed >= items.length || (!!props.more && props.more.getBoundingClientRect().top < slot())
+  front.value = n > 1 ? Math.min(Math.max(Math.floor(progress / stepOf(items[active.value])), 0), n - 1) : 0
+  glitch.value = fed >= items.length || (!!props.more && props.more.getBoundingClientRect().top < s)
 }
 
 /** Dock icon: snap that card back to the slot */
@@ -115,6 +211,7 @@ onBeforeUnmount(() => {
   removeEventListener('resize', onResize)
   cancelAnimationFrame(raf)
   clearTimeout(rest)
+  clearInterval(scanT)
 })
 </script>
 
@@ -122,10 +219,17 @@ onBeforeUnmount(() => {
   <div ref="tv" class="tv" :class="{ on, glitch, settled }" aria-label="Experience photos">
     <header class="tv-head">
       <p class="now">
-        <span class="eyebrow"><i aria-hidden="true" />{{ glitch ? 'Signal lost:' : 'Now playing:' }}</span>
-        {{ glitch ? 'More experiences' : channel?.title }}<span v-if="channel && !glitch" class="now-role"> · {{ channel.role }}</span>
+        <template v-if="scanning >= 0 && !glitch && !channel">
+          <span class="eyebrow"><i aria-hidden="true" />Reading tape:</span>
+          TKT-{{ pad(scanning + 1) }} <span class="read-bar" aria-hidden="true"><i v-for="k in 5" :key="k" :class="{ on: scanP * 5 >= k }" /></span>
+        </template>
+        <template v-else>
+          <span class="eyebrow"><i aria-hidden="true" />{{ glitch ? 'Signal lost:' : channel ? 'Now playing:' : 'Standby:' }}</span>
+          {{ glitch ? 'More experiences' : channel ? channel.title : 'Insert a tape' }}<span v-if="channel && !glitch" class="now-role"> · {{ channel.role }}</span>
+        </template>
       </p>
-      <span class="tv-ch label">{{ glitch ? 'CH ??' : `CH ${pad(active + 1)}` }}</span>
+      <span v-if="scanning >= 0 && channel && !glitch" class="tv-ch label">READ TKT-{{ pad(scanning + 1) }}<span class="read-bar" aria-hidden="true"><i v-for="k in 5" :key="k" :class="{ on: scanP * 5 >= k }" /></span></span>
+      <span v-else class="tv-ch label">{{ glitch ? 'CH ??' : channel ? `CH ${pad(active + 1)}` : 'CH --' }}</span>
     </header>
 
     <div class="screen">
@@ -156,6 +260,8 @@ onBeforeUnmount(() => {
           </figure>
         </TransitionGroup>
         <p v-if="channel && !channel.photos.length && !glitch" class="nosignal">No signal</p>
+        <p v-else-if="!channel && !glitch" class="nosignal">{{ scanning >= 0 ? 'Reading…' : 'Insert tape ▼' }}</p>
+
 
         <!-- past the list: lost signal, pointing to the rest -->
         <div v-if="glitch" class="static">
@@ -169,7 +275,10 @@ onBeforeUnmount(() => {
     <div class="lip" aria-hidden="true" />
   </div>
   <!-- the slot's opening, behind the cards -->
-  <div class="slot-back" aria-hidden="true" />
+  <div class="slot-back" :class="{ scanning: scanning >= 0 && !glitch }" aria-hidden="true">
+    <!-- the reader's two lights, either side of the opening: they light up while a ticket is read -->
+    <i class="led led-l" /><i class="led led-r" />
+  </div>
 </template>
 
 <style scoped>
@@ -236,6 +345,12 @@ onBeforeUnmount(() => {
 @keyframes dock-in { 0% { transform: scale(0.4); } 60% { transform: scale(1.15); } }
 
 .stage { position: relative; min-width: 0; }
+
+/* b: a five-block read meter beside the ticket number */
+.read-bar { display: inline-flex; gap: 2px; margin-left: var(--s-2); vertical-align: 0.15em; }
+.read-bar i { width: 8px; height: 10px; background: var(--c-line); }
+.read-bar i.on { background: #ffd23f; }
+
 
 /* browser windows, cascading across the screen */
 .win {
@@ -325,6 +440,26 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 10px rgb(0 0 0 / 0.35);
   pointer-events: none;
 }
+
+/* reader lights: dim pixels beside the opening, lit and blinking while reading */
+.led {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: #2a3137;
+  box-shadow: inset -2px -2px 0 rgb(0 0 0 / 0.5);
+}
+.led-l { left: calc((100% - var(--ticket-w, 88%)) / 2 - 22px); }
+.led-r { right: calc((100% - var(--ticket-w, 88%)) / 2 - 22px); }
+.slot-back.scanning .led {
+  background: var(--c-accent);
+  box-shadow: inset -2px -2px 0 #b8501c, 0 0 0 2px rgb(255 122 48 / 0.25), 0 6px 0 -2px rgb(255 210 63 / 0.5);
+  animation: led 0.3s steps(1) infinite;
+}
+.slot-back.scanning .led-r { animation-delay: 0.15s; }
+@keyframes led { 50% { background: #ffd23f; } }
 
 @media (max-width: 52rem) { .tv, .slot-back { display: none; } }
 @media (prefers-reduced-motion: reduce) {

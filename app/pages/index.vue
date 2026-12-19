@@ -28,6 +28,7 @@ const tvChannels = computed(() => recent.value.map((g) => ({
   role: g.roles[0]!.role,
   photos: withTest(g.key, g.roles.flatMap((r) => r.images ?? [])),
 })))
+
 const expList = ref<HTMLElement | null>(null)
 const expMore = ref<HTMLElement | null>(null)
 
@@ -542,6 +543,40 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
   .tv-run .tk > li::before, .tv-run .tk > li::after { display: none; }
   .tv-run .tk > li :deep(.entry-when) {
     flex-direction: row;
+@media (min-width: 52.01rem) {
+  /*
+   * The scan: two diagonal fronts of yellow pixel squares come down from the
+   * top corners (polygons from ExperienceTV); behind them the read part takes
+   * the site's orange dot grid. Once read, the ticket blinks its border orange.
+   */
+  .tv-run .hold[data-scan] > .tk::after,
+  .tv-run .hold[data-scan] > .tk::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc((100% - var(--ticket-w)) / 2);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .tv-run .hold[data-scan] > .tk::after {
+    clip-path: var(--scan-front);
+    background: linear-gradient(#ffd23f 0 0);
+    -webkit-mask: linear-gradient(90deg, #000 4px, transparent 0) 0 0 / 6px 6px, linear-gradient(#000 4px, transparent 0) 0 0 / 6px 6px;
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, #000 4px, transparent 0) 0 0 / 6px 6px, linear-gradient(#000 4px, transparent 0) 0 0 / 6px 6px;
+    mask-composite: intersect;
+  }
+  .tv-run .hold[data-scan] > .tk::before {
+    clip-path: var(--scan-read);
+    background: radial-gradient(circle at 1px 1px, rgb(255 122 48 / 0.55) 1px, transparent 1.5px) 0 0 / 6px 6px;
+  }
+  .tv-run .hold[data-read] > .tk > li { animation: read-blink 0.42s steps(1); }
+  @keyframes read-blink {
+    0%, 66% { box-shadow: 0 0 0 2px var(--c-accent); }
+    33% { box-shadow: 0 0 0 2px #ffd23f; }
+  }
+}
+
+
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-1) var(--s-3);
