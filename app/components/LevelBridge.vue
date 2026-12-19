@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /*
  * The change between two home sections, as an achievement popup. A
- * zero-height marker sits at the boundary; while it crosses the screen, a toast is
- * driven by the scroll (not a timer): it drops down from under the section bar, its
- * bar fills, the status line appears, then it slides back out. Scroll back
- * and it plays in reverse. Outside the stretch there's nothing on screen.
+ * zero-height marker sits at the boundary; crossing it plays a 2 s toast: it
+ * drops down from under the section bar, its ring fills, the status line
+ * appears, then it goes back up.
  */
 const props = defineProps<{
   level: string // 'LV.02', 'CLEAR', …
@@ -91,87 +90,48 @@ const el = ref<HTMLElement>()
 const p = ref(0)
 
 /*
- * The hold. Scrolling down onto a boundary, the page stops for a moment: the
- * scroll you keep giving goes into the popup instead, and only once its bar is
- * half full does the page move on (carrying that progress with it, so nothing
- * jumps). Scrolling up lets go at once. Wheel and touch are caught before they
- * scroll; anything else that scrolls (keys, scrollbar) is put back.
+ * Timed, not scroll-held: when the boundary passes 70% of the way up the screen
+ * on the way down, the popup plays once over 2 s (drop in, ring fills, status,
+ * back up) while the page keeps scrolling freely. Scroll back above the
+ * boundary and it's ready to play again. The last one (CLEAR) stops once shown.
  */
-const LOCK_AT = 0.12 // the popup has just dropped in
-const RELEASE_AT = 0.35 // the bar is half full
-const HOLD_RATE = 0.5 // held scroll moves the popup at half speed, so the pause is felt
-let pScroll = 0 // from the marker's place on screen
-let carry = 0 // progress gained while held, carried forward after
-let held = false
-let heldY = 0
-let lastY = 0
-let touchY = 0
-const span = () => innerHeight * 0.65
+const DURATION = 2000
+let played = false
 let raf = 0
-function measure() {
-  raf = 0
+let t0 = 0
+function tick(now: number) {
+  if (!t0) t0 = now
+  const v = Math.min(1, (now - t0) / DURATION)
+  p.value = props.end ? Math.min(v, 0.6) : v
+  raf = v < 1 && !(props.end && v >= 0.6) ? requestAnimationFrame(tick) : 0
+}
+function check() {
   const r = el.value?.getBoundingClientRect()
   if (!r) return
   const vh = innerHeight
-  /* the boundary is a zero-height marker: the popup plays while it travels from 85% to 20% of the screen */
-  pScroll = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / span()))
-  if (pScroll <= 0) carry = 0 // back above the boundary: next time it holds again
-  const down = scrollY > lastY
-  lastY = scrollY
-  if (!held && down && canHold() && carry === 0 && pScroll >= LOCK_AT && pScroll < RELEASE_AT) {
-    held = true
-    heldY = scrollY
-    carry = 0.0001
+  if (!played && r.top < vh * 0.7) {
+    played = true
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { p.value = props.end ? 0.6 : 0; return }
+    t0 = 0
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(tick)
+  } else if (played && r.top > vh * 0.85) {
+    played = false // back above the boundary
+    cancelAnimationFrame(raf)
+    raf = 0
+    p.value = 0
   }
-  let v = Math.min(1, pScroll + carry)
-  /* the last one stays fully shown at the bottom of the page instead of sliding out */
-  if (props.end && v > 0 && scrollY + vh >= document.documentElement.scrollHeight - 2) v = Math.min(Math.max(v, 0.6), 0.8)
-  p.value = v
-}
-const canHold = () => !props.end && !matchMedia('(prefers-reduced-motion: reduce)').matches
-function feed(dy: number) {
-  if (dy < 0) { held = false; return } // up: let go
-  carry += (dy / span()) * HOLD_RATE
-  if (pScroll + carry >= RELEASE_AT) held = false
-  p.value = Math.min(1, pScroll + carry)
-}
-function onWheel(e: WheelEvent) {
-  if (!held) return
-  e.preventDefault()
-  feed(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY)
-}
-function onTouchStart(e: TouchEvent) { touchY = e.touches[0]?.clientY ?? 0 }
-function onTouchMove(e: TouchEvent) {
-  const y = e.touches[0]?.clientY ?? touchY
-  const dy = touchY - y
-  touchY = y
-  if (!held) return
-  e.preventDefault()
-  feed(dy)
-}
-function onScroll() {
-  if (held && scrollY !== heldY) {
-    const dy = scrollY - heldY
-    feed(dy)
-    if (held) { scrollTo({ top: heldY, behavior: 'instant' }); lastY = heldY; return }
-  }
-  if (!raf) raf = requestAnimationFrame(measure)
 }
 onMounted(() => {
-  lastY = scrollY
-  measure()
-  addEventListener('scroll', onScroll, { passive: true })
-  addEventListener('resize', onScroll)
-  addEventListener('wheel', onWheel, { passive: false })
-  addEventListener('touchstart', onTouchStart, { passive: true })
-  addEventListener('touchmove', onTouchMove, { passive: false })
+  /* already past it on load (deep link, reload): don't play it then */
+  const r = el.value?.getBoundingClientRect()
+  if (r && r.top < innerHeight * 0.7) played = true
+  addEventListener('scroll', check, { passive: true })
+  addEventListener('resize', check)
 })
 onBeforeUnmount(() => {
-  removeEventListener('scroll', onScroll)
-  removeEventListener('resize', onScroll)
-  removeEventListener('wheel', onWheel)
-  removeEventListener('touchstart', onTouchStart)
-  removeEventListener('touchmove', onTouchMove)
+  removeEventListener('scroll', check)
+  removeEventListener('resize', check)
   cancelAnimationFrame(raf)
 })
 
@@ -184,6 +144,20 @@ const slide = computed(() => {
 })
 const filled = computed(() => Math.round(Math.min(1, Math.max(0, (p.value - 0.15) / 0.4)) * SEGS))
 const loaded = computed(() => filled.value >= SEGS)
+
+/*
+ * Stacking, like the game's toasts: popups on screen at once share one list,
+ * newest first. A new one drops in at the top and pushes the others down a
+ * slot instead of covering them.
+ */
+const stack = useState<string[]>('lvl-stack', () => [])
+const id = useId()
+watch(shown, (on) => {
+  stack.value = stack.value.filter(k => k !== id)
+  if (on) stack.value = [id, ...stack.value]
+})
+onBeforeUnmount(() => { stack.value = stack.value.filter(k => k !== id) })
+const slot = computed(() => Math.max(0, stack.value.indexOf(id)))
 
 /*
  * The ring: top and bottom never fill in sync. At each step one of them runs a
@@ -204,7 +178,7 @@ const lead = computed(() => {
 <template>
   <div ref="el" class="lvl-run" aria-hidden="true">
     <div v-show="shown" class="lvl-clip">
-    <div class="lvl" :class="{ loaded }" :style="{ '--slide': slide, '--q': filled / SEGS }">
+    <div class="lvl" :class="{ loaded }" :style="{ '--slide': slide, '--q': filled / SEGS, '--slot': slot }">
       <!-- the progress: a pixel track just inside the border -->
         <span class="ring ring-l" :style="{ height: filled ? '100%' : '0' }" />
         <span class="ring ring-t" :style="{ '--w': filled / SEGS, '--o': lead.t }" />
@@ -243,7 +217,7 @@ const lead = computed(() => {
   top: calc(var(--nav-h) + var(--zone-bar-h));
   right: 0;
   left: 0;
-  height: 10rem;
+  height: 24rem; /* room for a few stacked popups */
   overflow: hidden;
   pointer-events: none;
 }
@@ -259,7 +233,9 @@ const lead = computed(() => {
   background: #1b1f23;
   border: 2px solid #000;
   box-shadow: inset 0 0 0 2px #4a545e, inset 0 -4px 0 2px #2a3137, 4px 4px 0 #000;
-  transform: translateY(calc((1 - var(--slide)) * -1 * (100% + var(--s-5))));
+  /* drops in from under the bar; older ones sit a slot lower each */
+  transform: translateY(calc((1 - var(--slide)) * -1 * (100% + var(--s-5)) + var(--slot, 0) * (100% + var(--s-2))));
+  transition: transform 0.24s steps(3);
   pointer-events: none;
 }
 .lvl-icon-box {
@@ -337,6 +313,20 @@ const lead = computed(() => {
 .ring-r { right: 4px; background: rgb(255 122 48); }
 
 @media (max-width: 40rem) {
-  .lvl { right: var(--s-2); width: calc(100vw - var(--s-2) * 2); }
+  /* phones: the popups rise from the bottom edge instead, newer ones pushing older ones up */
+  .lvl-clip { top: auto; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .lvl {
+    top: auto;
+    bottom: var(--s-2);
+    right: var(--s-2);
+    width: calc(100vw - var(--s-2) * 2);
+    transform: translateY(calc((1 - var(--slide)) * (100% + var(--s-5)) - var(--slot, 0) * (100% + var(--s-2))));
+  }
+  /* small type: the three lines together stay within the icon's height */
+  .lvl-icon-box { width: 3rem; height: 3rem; }
+  .lvl-text { gap: 2px; max-height: 3rem; }
+  .lvl-done, .lvl-status { font-size: 0.625rem; line-height: 1.2; }
+  .lvl-title { overflow: hidden; font-size: var(--t-md); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+  .lvl-load { margin-top: 0; }
 }
 </style>
