@@ -153,11 +153,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
           <section id="work" class="zone-sec" aria-labelledby="work-title">
             <h2 id="work-title" class="visually-hidden">Highlights</h2>
             <HighlightInventory :items="highlights" />
-            <div class="bridge">
-              <p>Embarking on what made me, me…</p>
-              <p class="bridge-big">Next stop: experience</p>
-              <p class="label">ride starts in 3.. 2.. 1..</p>
-            </div>
+            <LevelBridge level="LV.02" done="Inventory closed." icon="tape" status="▶ press play">
+              Insert the <em>tapes</em> that made me
+            </LevelBridge>
           </section>
 
           <!-- 02 Experience -->
@@ -208,11 +206,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             <div v-if="data!.recommendations.length" class="rec-inline">
               <RecommendationBox :items="data!.recommendations" />
             </div>
-            <div class="bridge">
-              <p class="bridge-big">These pride-inducing creations, from over the years</p>
-              <p>Though there's plenty more below to see</p>
-              <p class="label">introducing…</p>
-            </div>
+            <LevelBridge level="LV.03" done="End of tape." icon="cart" status="blow on it first…">
+              Swap in a <em>cartridge</em>
+            </LevelBridge>
           </section>
 
           <!-- 03 Projects -->
@@ -240,6 +236,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
                 </NuxtLink>
               </li>
             </ul>
+            <LevelBridge level="LV.04" done="Game saved." icon="notes" status="reading mode: on">
+              Patch notes &amp; <em>dev logs</em>
+            </LevelBridge>
           </section>
 
           <!-- 04 Writing -->
@@ -252,11 +251,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
               <BlogCard v-for="p in data!.posts" :key="p.id" :post="p" />
             </div>
             <p v-else class="empty">First posts are on the way.</p>
-            <div class="bridge">
-              <p>Psst… we're almost at the end</p>
-              <p class="bridge-big">Here's my contact</p>
-              <p class="label">coffee dates await..</p>
-            </div>
+            <LevelBridge level="LV.05" done="Final level." icon="pad" status="co-op open · coffee optional">
+              <em>Player 2</em>, press start
+            </LevelBridge>
           </section>
 
           <!-- 05 Contact -->
@@ -271,11 +268,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
                 <UiButton v-for="l in profile.links.slice(profile.email ? 0 : 1)" :key="l.url" :href="l.url" variant="ghost">{{ l.label }}</UiButton>
               </div>
             </div>
-            <div class="bridge">
-              <p>Seems like this is the edge…</p>
-              <p class="bridge-big">Thank you for visiting!</p>
-              <p class="label">don't forget to say hi :)</p>
-            </div>
+            <LevelBridge level="CLEAR" done="Thanks for playing." icon="coin" status="insert coin to replay" end>
+              That's the whole <em>game</em>
+            </LevelBridge>
           </section>
         </div>
       </div>
@@ -362,16 +357,6 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 .side-pin > :last-child { margin-top: auto; }
 .zone-sec { padding-bottom: var(--s-6); }
 .sec-row { display: flex; justify-content: flex-end; margin-bottom: var(--s-4); }
-.bridge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-1);
-  padding-block: var(--s-7) var(--s-3);
-  text-align: center;
-  color: var(--c-muted);
-}
-.bridge-big { font-family: var(--f-display); font-size: var(--t-2xl); font-weight: 400; line-height: 1; color: var(--c-text); }
 
 
 /* Projects: cartridges */
