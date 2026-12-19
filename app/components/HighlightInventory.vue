@@ -106,6 +106,22 @@ function lockCheck() {
   }
   lastTop = sc.getBoundingClientRect().top
 }
+/*
+ * Phones: the window is sized to the screen area the browser actually shows
+ * right now (toolbars included), not 100svh, which some phones report taller
+ * than what's visible, so Inspect could end up under the browser's bottom bar.
+ */
+const appH = ref(0)
+function syncAppH() { appH.value = Math.round(window.visualViewport?.height ?? window.innerHeight) }
+onMounted(() => {
+  syncAppH()
+  addEventListener('resize', syncAppH)
+  window.visualViewport?.addEventListener('resize', syncAppH)
+})
+onBeforeUnmount(() => {
+  removeEventListener('resize', syncAppH)
+  window.visualViewport?.removeEventListener('resize', syncAppH)
+})
 onMounted(() => {
   phoneMq = matchMedia('(max-width: 59.99rem)')
   syncPhone()
@@ -251,7 +267,7 @@ function onKey(e: KeyboardEvent) {
   <div class="frame">
     <CornerMarks />
 
-    <div ref="jack" class="jack hl-snap" :style="{ '--steps': n, '--extra': `${extra}px` }">
+    <div ref="jack" class="jack hl-snap" :style="{ '--steps': n, '--extra': `${extra}px`, '--app-h': appH ? `${appH}px` : undefined }">
     <div class="pin">
     <div ref="screenEl" class="screen" :class="[current.rarity, dir, { locked, arrived }]" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
       <!-- top row: the equipped piece and its name, then the item bar -->
@@ -713,13 +729,13 @@ function onKey(e: KeyboardEvent) {
  */
 @media (max-width: 59.99rem) {
   /* the window fills what's left under the site header and the section track, to 2px off the bottom */
-  .jack { position: relative; height: calc(100svh - var(--nav-h) - var(--zone-bar-h) + var(--extra, 0px)); }
+  .jack { position: relative; height: calc(var(--app-h, 100svh) - var(--nav-h) - var(--zone-bar-h) - env(safe-area-inset-bottom, 0px) + var(--extra, 0px)); }
   .pin {
     position: sticky;
     top: calc(var(--nav-h) + var(--zone-bar-h));
     display: flex;
     flex-direction: column;
-    height: calc(100svh - var(--nav-h) - var(--zone-bar-h)); /* Inspect lands 2px off the bottom, past the window's border */
+    height: calc(var(--app-h, 100svh) - var(--nav-h) - var(--zone-bar-h) - env(safe-area-inset-bottom, 0px)); /* Inspect lands 2px off the bottom, past the window's border */
   }
   .screen { flex: 1; min-height: 0; margin: 0 var(--s-2); row-gap: 0; grid-template-rows: auto auto minmax(0, 1fr); }
   .stats { margin-top: 4px; min-height: 0; }

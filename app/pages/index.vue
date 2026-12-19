@@ -318,8 +318,9 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 .hero-a-top { display: grid; gap: var(--s-6); align-items: center; }
 .hero-logos { display: grid; gap: var(--s-2); margin-top: var(--s-6); }
 @media (min-width: 60rem) {
-  .hero-a { min-height: calc(100vh - var(--nav-h)); }
-  .hero-a-top { grid-template-columns: 1.25fr 1fr; }
+  /* the hero copy and art sit centred in the space above the marquee, so short screens don't pin them to the top */
+  .hero-a { min-height: calc(100vh - var(--nav-h)); grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; padding-top: var(--s-6); }
+  .hero-a-top { grid-template-columns: 1.25fr 1fr; align-self: center; }
 }
 
 /* Sticky content zone */
