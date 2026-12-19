@@ -729,7 +729,12 @@ function onKey(e: KeyboardEvent) {
  */
 @media (max-width: 59.99rem) {
   /* the window fills what's left under the site header and the section track, to 2px off the bottom */
-  .jack { position: relative; height: calc(var(--app-h, 100svh) - var(--nav-h) - var(--zone-bar-h) - env(safe-area-inset-bottom, 0px) + var(--extra, 0px)); }
+  /*
+   * The runway: one window tall plus a stretch (35% of the screen) where the window
+   * stays pinned, so scrolling that carries on after the stop (a phone's momentum)
+   * doesn't slide the header up under the section bar.
+   */
+  .jack { position: relative; height: calc(var(--app-h, 100svh) * 1.35 - var(--nav-h) - var(--zone-bar-h) - env(safe-area-inset-bottom, 0px) + var(--extra, 0px)); }
   .pin {
     position: sticky;
     top: calc(var(--nav-h) + var(--zone-bar-h));
