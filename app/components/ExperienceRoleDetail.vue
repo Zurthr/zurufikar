@@ -4,43 +4,47 @@ defineProps<{ item: Experience; compact?: boolean }>()
 </script>
 
 <template>
-  <ul v-if="item.bullets.length" class="bullets" :class="{ small: compact }">
-    <li v-for="(b, i) in item.bullets" :key="i">{{ b }}</li>
-  </ul>
-
-  <!-- projects built in this role -->
-  <template v-if="item.projects?.length">
-    <p v-if="compact" class="built label">
-      Built:
-      <NuxtLink v-for="p in item.projects" :key="p.id" :to="`/work/${p.slug}`">{{ p.title }}</NuxtLink>
-    </p>
-    <ul v-else class="projects" aria-label="Projects from this role">
-      <li v-for="p in item.projects" :key="p.id">
-        <NuxtLink :to="`/work/${p.slug}`" class="proj">
-          <div class="proj-media">
-            <video v-if="isVideo(p.cover)" :src="p.cover!" muted loop playsinline autoplay preload="metadata" aria-hidden="true" />
-            <img v-else-if="p.cover" :src="p.cover" alt="" loading="lazy">
-            <span v-else class="proj-blank label" aria-hidden="true">{{ p.title.slice(0, 2) }}</span>
-          </div>
-          <div class="proj-text">
-            <span class="label proj-eyebrow">Project<template v-if="p.year"> · {{ p.year }}</template><template v-if="p.featured"> · Highlight</template></span>
-            <strong>{{ p.title }}</strong>
-            <span class="proj-sum">{{ p.summary }}</span>
-            <span v-if="p.stack.length" class="proj-stack"><UiTag v-for="s in p.stack.slice(0, 4)" :key="s">{{ s }}</UiTag></span>
-          </div>
-        </NuxtLink>
-      </li>
+  <!-- display: contents, so it doesn't change the layout; phones may turn it into a scroll area -->
+  <div class="role-more">
+    <ul v-if="item.bullets.length" class="bullets" :class="{ small: compact }">
+      <li v-for="(b, i) in item.bullets" :key="i">{{ b }}</li>
     </ul>
-  </template>
 
-  <!-- writing about this role -->
-  <p v-if="item.posts?.length" class="writing label">
-    Writing:
-    <NuxtLink v-for="p in item.posts" :key="p.id" :to="`/blog/${p.slug}`">{{ p.title }}</NuxtLink>
-  </p>
+    <!-- projects built in this role -->
+    <template v-if="item.projects?.length">
+      <p v-if="compact" class="built label">
+        Built:
+        <NuxtLink v-for="p in item.projects" :key="p.id" :to="`/work/${p.slug}`">{{ p.title }}</NuxtLink>
+      </p>
+      <ul v-else class="projects" aria-label="Projects from this role">
+        <li v-for="p in item.projects" :key="p.id">
+          <NuxtLink :to="`/work/${p.slug}`" class="proj">
+            <div class="proj-media">
+              <video v-if="isVideo(p.cover)" :src="p.cover!" muted loop playsinline autoplay preload="metadata" aria-hidden="true" />
+              <img v-else-if="p.cover" :src="p.cover" alt="" loading="lazy">
+              <span v-else class="proj-blank label" aria-hidden="true">{{ p.title.slice(0, 2) }}</span>
+            </div>
+            <div class="proj-text">
+              <span class="label proj-eyebrow">Project<template v-if="p.year"> · {{ p.year }}</template><template v-if="p.featured"> · Highlight</template></span>
+              <strong>{{ p.title }}</strong>
+              <span class="proj-sum">{{ p.summary }}</span>
+              <span v-if="p.stack.length" class="proj-stack"><UiTag v-for="s in p.stack.slice(0, 4)" :key="s">{{ s }}</UiTag></span>
+            </div>
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
+
+    <!-- writing about this role -->
+    <p v-if="item.posts?.length" class="writing label">
+      Writing:
+      <NuxtLink v-for="p in item.posts" :key="p.id" :to="`/blog/${p.slug}`">{{ p.title }}</NuxtLink>
+    </p>
+  </div>
 </template>
 
 <style scoped>
+.role-more { display: contents; }
 .bullets { margin-top: var(--s-2); padding-left: var(--s-3); color: var(--c-text); font-size: var(--t-sm); }
 .bullets.small { font-size: 0.75rem; } /* the home page tickets */
 .bullets li + li { margin-top: var(--s-1); }

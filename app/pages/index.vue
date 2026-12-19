@@ -174,6 +174,14 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
                 </ol>
               </li>
             </ol>
+            <!-- phones: a square TV over tickets that slide sideways -->
+            <ExperiencePhone :channels="tvChannels">
+              <div v-for="(g, i) in recent" :key="g.key" class="xp-card">
+                <ol class="tk">
+                  <TimelineEntry :group="g" :current="i === 0 && !g.end" compact />
+                </ol>
+              </div>
+            </ExperiencePhone>
             <!-- the 6th, half hidden behind blocks; hovering spawns the way to the rest -->
             <div ref="expMore" />
             <NuxtLink v-if="teaser" to="/experience" class="changelog" aria-label="Full changelog: every experience">
@@ -535,14 +543,6 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 }
 .tv-run .tk > li :deep(.entry-body) { grid-column: 3; }
 /* small screens: the ticket stacks in rows; stub on top, tear line across, role below */
-@media (max-width: 52rem) {
-  .tv-run { --ticket-w: 100%; }
-  .tv-run .hold::after { display: none; }
-  .tv-run .hold > .tk { position: static; }
-  .tv-run .tk > li { grid-template-columns: 1fr; gap: 0; padding: 0; }
-  .tv-run .tk > li::before, .tv-run .tk > li::after { display: none; }
-  .tv-run .tk > li :deep(.entry-when) {
-    flex-direction: row;
 @media (min-width: 52.01rem) {
   /*
    * The scan: two diagonal fronts of yellow pixel squares come down from the
@@ -577,6 +577,36 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 }
 
 
+@media (max-width: 52rem) {
+  .tv-run > .timeline { display: none; } /* phones: the tickets live in ExperiencePhone */
+  /* the read on phones: from the scanner above, a pixel line sweeps down the ticket, orange dots behind it */
+  .tv-run .xp-card { position: relative; }
+  .tv-run .xp-card[data-scan]::after,
+  .tv-run .xp-card[data-scan]::before { content: ''; position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none; }
+  .tv-run .xp-card[data-scan]::after {
+    top: calc(var(--scan, 0) * (100% - 8px));
+    height: 8px;
+    background:
+      repeating-linear-gradient(90deg, #ffd23f 0 4px, transparent 4px 6px) 0 0 / 100% 4px no-repeat,
+      repeating-linear-gradient(90deg, var(--c-accent) 0 4px, transparent 4px 6px) 3px 4px / 100% 4px no-repeat;
+  }
+  .tv-run .xp-card[data-scan]::before {
+    top: 0;
+    height: calc(var(--scan, 0) * (100% - 8px));
+    background: radial-gradient(circle at 1px 1px, rgb(255 122 48 / 0.55) 1px, transparent 1.5px) 0 0 / 6px 6px;
+  }
+  .tv-run .xp-card[data-read] > .tk > li { animation: read-blink 0.42s steps(1); }
+  @keyframes read-blink {
+    0%, 66% { box-shadow: 0 0 0 2px var(--c-accent); }
+    33% { box-shadow: 0 0 0 2px #ffd23f; }
+  }
+  .tv-run { --ticket-w: 100%; }
+  .tv-run .hold::after { display: none; }
+  .tv-run .hold > .tk { position: static; }
+  .tv-run .tk > li { grid-template-columns: 1fr; gap: 0; padding: 0; }
+  .tv-run .tk > li::before, .tv-run .tk > li::after { display: none; }
+  .tv-run .tk > li :deep(.entry-when) {
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-1) var(--s-3);
@@ -584,6 +614,16 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
     border-bottom: 2px dashed var(--c-line);
   }
   .tv-run .tk > li :deep(.entry-when)::before { margin: 0; }
+  /* phone tickets: number, dates and length on one row */
+  .tv-run .xp-card .tk > li :deep(.entry-when) { column-gap: var(--s-2); }
+  .tv-run .xp-card .tk > li :deep(.entry-when .label) { font-size: 0.625rem; white-space: nowrap; }
+  /* bullets taller than the ticket's room: they scroll with the page while the ticket holds */
+  .tv-run .xp-card :deep(.role-more.xp-scrolls) {
+    display: block;
+    -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent);
+    mask: linear-gradient(#000 calc(100% - 14px), transparent);
+  }
+  .tv-run .xp-card :deep(.role-more.xp-scrolls.xp-end) { -webkit-mask: none; mask: none; }
   .tv-run .tk > li :deep(.entry-when)::after { order: 9; flex-basis: 100%; margin: var(--s-1) 0 0; width: 100%; max-width: none; height: 18px; } /* barcode across the whole stub */
   .tv-run .tk > li :deep(.entry-body) { position: relative; grid-column: 1; padding: var(--s-4); }
   /* notches punched into the side edges at the tear line */
