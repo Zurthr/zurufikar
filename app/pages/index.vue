@@ -29,6 +29,21 @@ const tvChannels = computed(() => recent.value.map((g) => ({
   photos: withTest(g.key, g.roles.flatMap((r) => r.images ?? [])),
 })))
 
+/* fetch the pictures that aren't on screen yet in the background: TV photos, highlight galleries, cartridge art */
+onMounted(() => preloadImages([
+  ...tvChannels.value.flatMap((c) => c.photos),
+  ...highlights.value.flatMap((h) => [h.cover, ...h.images]),
+  ...more.value.map((p) => cartArt(p)),
+]))
+/* a ticket leads to its role: its own page when it has one, else its place on the timeline */
+const ticketLink = (g: ExperienceGroup) => {
+  const r = g.roles[0]!
+  return r.has_page ? `/experience/${r.slug}` : `/experience#exp-${r.id}`
+}
+function openTicket(e: MouseEvent | KeyboardEvent, g: ExperienceGroup) {
+  if ((e.target as HTMLElement).closest('a')) return // a link inside (Built: …) goes where it goes
+  navigateTo(ticketLink(g))
+}
 const expList = ref<HTMLElement | null>(null)
 const expMore = ref<HTMLElement | null>(null)
 
@@ -169,7 +184,8 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             <!-- each ticket holds at the TV's slot while its photos step through, then feeds in -->
             <ol ref="expList" class="timeline">
               <li v-for="(g, i) in recent" :key="g.key" class="hold" :style="{ '--photos': Math.min(tvChannels[i]?.photos.length ?? 1, 4) || 1 }">
-                <ol class="tk">
+                <!-- the ticket opens its role -->
+                <ol class="tk tk-link" role="link" tabindex="0" :aria-label="`${g.roles[0]!.role} at ${g.organisation}`" @click="openTicket($event, g)" @keydown.enter="openTicket($event, g)">
                   <TimelineEntry :group="g" :current="i === 0 && !g.end" compact />
                 </ol>
               </li>
@@ -177,7 +193,7 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
             <!-- phones: a square TV over tickets that slide sideways -->
             <ExperiencePhone :channels="tvChannels">
               <div v-for="(g, i) in recent" :key="g.key" class="xp-card">
-                <ol class="tk">
+                <ol class="tk tk-link" role="link" tabindex="0" :aria-label="`${g.roles[0]!.role} at ${g.organisation}`" @click="openTicket($event, g)" @keydown.enter="openTicket($event, g)">
                   <TimelineEntry :group="g" :current="i === 0 && !g.end" compact />
                 </ol>
               </div>
@@ -288,6 +304,10 @@ usePageMeta({ description: `${profile.value.role} in ${profile.value.location}. 
 </template>
 
 <style scoped>
+/* tickets lead to their role; hovering one shows the scanner's read outline, nothing else */
+.tv-run .tk-link { cursor: pointer; }
+.tv-run .tk-link:hover > li, .tv-run .tk-link:focus-visible > li { box-shadow: 0 0 0 2px var(--c-accent); }
+.tv-run .tk-link:focus-visible { outline: none; }
 /* Hero */
 .hero-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-2); margin-bottom: var(--s-4); }
 /* "@ location" never splits, so the @ always wraps with the place */

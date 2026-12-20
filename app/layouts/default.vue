@@ -1,5 +1,6 @@
 <template>
   <div class="shell">
+    <LoadScreen />
     <a href="#main" class="skip-link">Skip to content</a>
     <SiteNav />
     <main id="main">
