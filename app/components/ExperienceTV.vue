@@ -6,7 +6,9 @@
  * front, the opening behind the cards, so each card looks like it's being fed
  * in. Cards snap with their top just under the lip, unclipped; the card at the
  * slot is on air and its photos pop up as browser windows, then settle in a
- * touch bigger. A card fed in lands in the dock (1, 2, 3…). At the "more
+ * touch bigger. The windows can be moved by their title bar, resized by the corner
+ * grip and minimized (_) to a row of title bars at the bottom (composables/useDesk.ts).
+ * A card fed in lands in the dock (1, 2, 3…). At the "more
  * experiences" teaser the TV loses signal and glitches. Narrow screens: no TV.
  */
 export interface TvChannel { key: string; title: string; role: string; photos: string[] }
@@ -96,6 +98,16 @@ const MAX_WINDOWS = 4
 const channel = computed(() => (active.value >= 0 ? props.channels[active.value] : undefined))
 const windows = computed(() => (glitch.value || !channel.value ? [] : channel.value.photos.slice(0, MAX_WINDOWS).map((src, i) => ({ src, i, key: `${channel.value!.key}-${i}` }))))
 const name = (i: number) => `IMG_${String(i + 1).padStart(2, '0')}`
+
+/* the windows can be moved, resized and minimized; untouched ones keep the cascade from the CSS */
+const stage = ref<HTMLElement>()
+const barH = () => stage.value?.querySelector<HTMLElement>('.win-bar')?.offsetHeight ?? 21
+const desk = useDesk(stage, {
+  heightOf: (_key, wPx) => barH() + (wPx - 2) / 1.6 + 2, // a 16:10 photo under the bar, 1px borders
+  minW: 20,
+  onRaise: (key) => { const w = windows.value.find((x) => x.key === key); if (w) front.value = w.i },
+})
+const trayHere = computed(() => desk.tray.value.map((key) => windows.value.find((w) => w.key === key)).filter((w): w is NonNullable<typeof w> => !!w))
 const pad = (n: number) => String(n).padStart(2, '0')
 
 const stickTop = () => parseFloat(getComputedStyle(tv.value!).top) || 0
@@ -248,17 +260,45 @@ onBeforeUnmount(() => {
         </button>
       </nav>
 
-      <div class="stage">
+      <div ref="stage" class="stage">
         <!-- the card on air: its photos pop up as browser windows -->
         <TransitionGroup name="pop">
-          <figure v-for="w in windows" :key="w.key" class="win" :class="{ front: w.i === front && windows.length > 1 }" :style="{ '--i': w.i }" @click="front = w.i">
-            <figcaption class="win-bar">
+          <figure
+            v-for="w in windows"
+            v-show="!desk.isMin(w.key)"
+            :key="w.key"
+            class="win"
+            data-win
+            :class="{ front: w.i === front && windows.length > 1, placed: !!desk.wins.value[w.key] }"
+            :style="{ '--i': w.i, ...desk.place(w.key) }"
+            @click="front = w.i"
+          >
+            <figcaption class="win-bar" title="Drag to move" @pointerdown="desk.grab($event, w.key, 'move')" @pointermove="desk.move" @pointerup="desk.drop" @pointercancel="desk.drop">
               <span class="win-dots" aria-hidden="true"><i /><i /><i /></span>
               <span class="win-tab">{{ name(w.i) }}.jpg</span>
+              <button type="button" class="win-min" :aria-label="`Minimize ${name(w.i)}`" title="Minimize" @click.stop="desk.minimize(w.key, ($event.currentTarget as HTMLElement).closest('[data-win]'))">_</button>
             </figcaption>
-            <img :src="w.src" :alt="`${channel?.title}, photo ${w.i + 1}`" loading="lazy">
+            <img :src="w.src" :alt="`${channel?.title}, photo ${w.i + 1}`" loading="lazy" draggable="false">
+            <button
+              type="button"
+              class="win-grip"
+              :aria-label="`Resize ${name(w.i)}: arrow keys`"
+              title="Drag to resize"
+              @click.stop
+              @pointerdown="desk.grab($event, w.key, 'size')"
+              @pointermove="desk.move"
+              @pointerup="desk.drop"
+              @pointercancel="desk.drop"
+              @keydown="desk.sizeKey($event, w.key)"
+            />
           </figure>
         </TransitionGroup>
+        <!-- minimized photos: their title bars, piled up along the bottom -->
+        <div v-if="trayHere.length && !glitch" class="tray" aria-label="Minimized photos">
+          <button v-for="w in trayHere" :key="w.key" type="button" class="tray-item" :title="`Restore ${name(w.i)}`" @click="desk.restore(w.key)">
+            <span class="win-dots" aria-hidden="true"><i /><i /><i /></span>{{ name(w.i) }}.jpg
+          </button>
+        </div>
         <p v-if="channel && !channel.photos.length && !glitch" class="nosignal">No signal</p>
         <p v-else-if="!channel && !glitch" class="nosignal">{{ scanning >= 0 ? 'Reading…' : 'Insert tape ▼' }}</p>
 
@@ -378,6 +418,47 @@ onBeforeUnmount(() => {
 .win-dots i { width: 6px; height: 6px; background: var(--c-line); }
 .win-dots i:first-child { background: var(--c-accent); }
 .win-tab { padding: 0 var(--s-2); color: var(--c-text); background: var(--c-card); border: 1px solid var(--c-line); border-bottom: 0; }
+/* moving, resizing, minimizing (composables/useDesk.ts) */
+.win-bar { cursor: grab; touch-action: none; user-select: none; }
+.win-bar:active { cursor: grabbing; }
+.win-min { margin-left: auto; width: 1.125rem; height: 1rem; padding: 0; border: 1px solid transparent; background: none; color: var(--c-muted); font-family: var(--f-mono); font-size: 0.6875rem; line-height: 1; cursor: pointer; }
+.win-min:hover { border-color: var(--c-line); color: var(--c-accent); }
+.win-grip {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(var(--c-line), var(--c-line)) 100% 100% / 3px 10px no-repeat,
+    linear-gradient(var(--c-line), var(--c-line)) 100% 100% / 10px 3px no-repeat,
+    linear-gradient(var(--c-line), var(--c-line)) 3px 3px / 3px 3px no-repeat;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.win.front .win-grip { background-image: linear-gradient(var(--c-accent), var(--c-accent)), linear-gradient(var(--c-accent), var(--c-accent)), linear-gradient(var(--c-accent), var(--c-accent)); }
+.win-min:focus-visible, .win-grip:focus-visible, .tray-item:focus-visible { outline: var(--focus); outline-offset: 2px; }
+/* a window that was moved or resized keeps the place it was given: no cascade, no settle */
+.tv.settled .win.placed, .win.placed, .tv.settled .win.placed.front { transform: none; }
+.tray { position: absolute; left: var(--s-2); bottom: var(--s-2); z-index: 30; display: flex; flex-wrap: wrap-reverse; gap: var(--s-1); max-width: calc(100% - var(--s-4)); }
+.tray-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 3px var(--s-2);
+  border: 1px solid var(--c-line);
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-family: var(--f-mono);
+  font-size: 0.6875rem;
+  box-shadow: 3px 3px 0 var(--c-bg-deep);
+  cursor: pointer;
+  animation: tray-in 0.2s steps(3);
+}
+.tray-item:hover { border-color: var(--c-accent); color: var(--c-text); }
+@keyframes tray-in { 0% { transform: translateY(100%); } }
 .win img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 
 /* pop up one after another; leave by flying left into the dock */
@@ -466,5 +547,6 @@ onBeforeUnmount(() => {
   .tv.on .screen { animation: none; transform: none; filter: none; }
   .static, .static-big, .dock-ic.done, .tv.on .eyebrow i { animation: none; }
   .pop-enter-active, .pop-leave-active, .win { transition: none; }
+  .tray-item { animation: none; }
 }
 </style>
