@@ -27,7 +27,8 @@ Highlights as an RPG inventory · experiences fed into a TV as tickets · projec
 | **Experiences** | Tickets fed into a CRT "Now playing" TV, photos popping up as windows. The rest hide behind a corrupted *View full changelog* ticket. |
 | **Projects** | Cartridges that open case studies at `/work/[slug]`. |
 | **Section bar** | One platformer track: a tiny Zur runs along it as you scroll and grabs each section's icon. |
-| **Admin** | `/admin`: edit every table, tick highlights, set rarity, upload images, and preview or add colour palettes. |
+| **Writing, work and roles** | Posts, case studies and role pages with contents that follow your scroll, reading time, highlighted code, galleries with a lightbox, related posts, and tag filters. |
+| **Admin** | `/admin`: a Notion-style workspace. Pages with a cover, properties and a block editor (`/` for blocks, `@` to link pages), autosaved drafts, publish, version history, <kbd>Ctrl K</kbd> search, a media library, highlights and colour palettes. |
 
 <img src="docs/readme/divider.svg" width="100%" alt="">
 
@@ -59,6 +60,8 @@ Without Supabase credentials the site runs on the bundled content in `shared/see
 5. SQL Editor: `insert into public.admins (user_id) values ('<that user id>');`
 6. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings › API).
 
+Already set up from an older version? Run the files in `supabase/migrations/` you haven't run yet, oldest first. The admin's drafts, history and block editor need `2026-12-20-pages.sql`. The project page's interactive demo and preview video fields need `2026-12-20-project-preview.sql`.
+
 > [!IMPORTANT]
 > The site only needs the **anon/publishable** key. Never put the secret key or the database password in `.env`, code or the repo.
 
@@ -83,15 +86,16 @@ Needs a plan with **Node.js web apps**.
 ```text
 app/
 ├─ assets/css/tokens.css   every colour, size, space and motion value
-├─ components/             HeroArt, HighlightInventory, ExperienceTV, ZoneBar, …
-├─ pages/                  home, /experience, /work/[slug], /blog, /admin
+├─ components/             HeroArt, HighlightInventory, ExperienceTV, ZoneBar, AdminPage, PageEditor, MediaGallery, …
+├─ pages/                  home, /experience(/[slug]), /work/[slug], /blog, /admin
 ├─ composables/            useSite, useZone, useScrollSteps, useSupabase
-└─ utils/                  highlights.ts, adminSchema.ts
+└─ utils/                  highlights.ts, adminSchema.ts, editorKit.ts, upload.ts
 server/
-├─ api/                    /api/site, /api/ping, projects, posts
+├─ api/                    /api/site, /api/ping, projects, posts, experiences
 ├─ routes/                 sitemap.xml, rss.xml
-└─ utils/content.ts        Supabase reads with timeout, last-good cache, seed fallback
-shared/                    types, seed content, palettes, ZURU wordmark
+├─ utils/content.ts        Supabase reads with timeout, last-good cache, seed fallback
+└─ utils/render.ts         page bodies to HTML, with Shiki code highlighting
+shared/                    types, page renderer, seed content, palettes, ZURU wordmark
 supabase/                  schema with row level security, migrations, seed
 docs/wiki.html             the full guide
 ```
