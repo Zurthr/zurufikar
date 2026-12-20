@@ -1,0 +1,259 @@
+/*
+ * Page bodies (posts, projects, roles): the blocks from the editor, as drawn by
+ * shared/pageDoc.ts. Used on the public pages and inside the editor itself.
+ */
+
+/* Code colours (Shiki's css-variables theme), from the site palette */
+:root {
+  --shiki-foreground: var(--c-text);
+  --shiki-background: var(--c-bg-deep);
+  --shiki-token-comment: color-mix(in srgb, var(--c-muted) 75%, var(--c-bg));
+  --shiki-token-keyword: var(--c-accent);
+  --shiki-token-string: #9fd8a4;
+  --shiki-token-string-expression: #9fd8a4;
+  --shiki-token-constant: #f5c542;
+  --shiki-token-function: #7cc4ff;
+  --shiki-token-parameter: var(--c-text);
+  --shiki-token-punctuation: var(--c-muted);
+  --shiki-token-link: var(--c-accent);
+  --shiki-token-inserted: #3ecf8e;
+  --shiki-token-deleted: #ff6f6f;
+  --shiki-token-changed: #f5c542;
+}
+
+.prose :is(h2, h3, h4) { position: relative; scroll-margin-top: var(--s-8); }
+.prose h4 { margin-top: var(--s-4); font-size: var(--t-md); }
+.prose .h-anchor { margin-left: var(--s-2); color: var(--c-line); font-family: var(--f-mono); font-weight: 400; text-decoration: none; opacity: 0; transition: opacity var(--d-fast); }
+.prose :is(h2, h3, h4):hover .h-anchor, .prose .h-anchor:focus-visible { opacity: 1; }
+.prose .h-anchor:hover { color: var(--c-accent); }
+.prose u { text-decoration-color: var(--c-accent); text-underline-offset: 0.2em; }
+.prose mark { padding: 0 0.15em; background: color-mix(in srgb, var(--c-accent) 30%, transparent); color: inherit; }
+
+/* Code, with its language in the corner */
+.pf-code { position: relative; }
+.pf-code pre { margin: 0; padding: var(--s-3); border: var(--b-line); background: var(--c-bg-deep); overflow-x: auto; font-family: var(--f-mono); font-size: var(--t-sm); line-height: 1.6; tab-size: 2; }
+.pf-code pre.shiki { background-color: var(--c-bg-deep) !important; }
+.pf-code pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+.pf-code[data-lang]::before { content: attr(data-lang); position: absolute; top: 0; right: 0; padding: 2px var(--s-2); border-left: var(--b-line); border-bottom: var(--b-line); color: var(--c-muted); font-family: var(--f-mono); font-size: var(--t-xs); }
+.page-editor .pf-code[data-lang]::before, .page-editor .pf-code::before { content: none; }
+
+/*
+ * Frames (shared/media.ts frameOf): every gallery tile and picture block sits in one.
+ *  .fr--plain   a thin border          .fr--window  a title bar on top, for screenshots
+ *  .fr--mat     padded on a card       .fr--bleed   no border, filling its slot
+ *  .fr--contain the picture is padded and whole instead of cropped (mat, or a slot of another shape)
+ *  .fr--cell    it fills a slot sized by the layout; without it, .fr-body keeps the picture's own shape
+ */
+.fr {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: var(--b-line);
+  /* dotted placeholder until the picture paints over it */
+  background-color: var(--c-bg-deep);
+  background-image: radial-gradient(var(--c-line) var(--b-width), transparent var(--b-width));
+  background-size: var(--s-3) var(--s-3);
+  transition: border-color var(--d-fast) var(--ease);
+}
+.fr--cell { height: 100%; }
+.fr-body { position: relative; display: block; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.fr-body :is(img, video) { display: block; width: 100%; height: 100%; margin: 0; border: 0; object-fit: cover; transition: transform var(--d-slow) var(--ease); }
+.fr--contain .fr-body { padding: clamp(var(--s-2), 5%, var(--s-5)); background: var(--c-card); }
+/* at its own shape, the mat goes around the picture: the picture keeps its full size and shape */
+.fr:not(.fr--cell) .fr-body { box-sizing: content-box; }
+.fr--contain:not(.fr--cell) .fr-body { padding: clamp(var(--s-2), 4%, var(--s-4)); }
+.fr--contain .fr-body :is(img, video) { object-fit: contain; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35)); }
+.fr--window.fr--contain .fr-body { padding: 0; }
+.fr--window.fr--contain .fr-body :is(img, video) { filter: none; }
+.fr--mat { border-color: var(--c-line); }
+.fr--bleed { border: 0; }
+.fr--window { background-color: var(--c-card); }
+.fr-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 1.5rem;
+  padding: 0 var(--s-2);
+  border-bottom: var(--b-line);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+}
+.fr-bar i { width: 6px; height: 6px; background: var(--c-line); }
+.fr-bar i:first-child { background: var(--c-accent); }
+.fr-title { margin-left: var(--s-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* A picture on its own line: no wider than it really is */
+.pf-image { margin: var(--s-5) 0; }
+.pf-image .fr { margin-inline: auto; }
+.prose figcaption { margin-top: var(--s-2); color: var(--c-muted); font-size: var(--t-sm); text-align: center; }
+
+/* Galleries in the text (MediaGallery.vue lays out the same way) */
+.pf-gallery { margin: var(--s-5) 0; }
+.pf-gallery figure { position: relative; margin: 0; min-width: 0; }
+.pf-gallery figcaption { margin-top: var(--s-1); text-align: left; font-size: var(--t-xs); }
+.pf-gallery--rows { display: grid; gap: var(--s-2); }
+.pf-row { display: flex; gap: var(--s-2); align-items: flex-start; }
+.pf-gallery--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--s-2); }
+.pf-gallery--grid .fr { aspect-ratio: 4 / 3; }
+.pf-gallery--masonry { columns: 2 14rem; column-gap: var(--s-2); }
+.pf-gallery--masonry figure { break-inside: avoid; margin-bottom: var(--s-2); }
+.pf-gallery--carousel { display: flex; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--s-2); }
+.pf-gallery--carousel figure { flex: none; max-width: 100%; scroll-snap-align: start; }
+.pf-gallery--carousel .fr { height: 18rem; width: auto; aspect-ratio: var(--r); max-width: 100%; }
+@media (max-width: 40rem) { .pf-row { flex-direction: column; } .pf-row figure { width: 100%; flex: none !important; } }
+
+/*
+ * Bento (shared/media.ts bento): a 12-column grid, each tile spanning --c columns and --r rows.
+ * Captions sit over the tile and show on hover or focus; phones get two columns.
+ */
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 5.5rem; gap: var(--s-2); }
+.bento-cell { position: relative; grid-column: span var(--c); grid-row: span var(--r); min-width: 0; margin: 0; }
+.bento-cell .fr { height: 100%; }
+.bento-cap {
+  position: absolute;
+  inset: auto 1px 1px;
+  margin: 0 !important;
+  padding: var(--s-4) var(--s-3) var(--s-2);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.78));
+  color: #fff !important;
+  font-size: var(--t-xs) !important;
+  line-height: var(--lh-snug);
+  text-align: left !important;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--d-fast) var(--ease), transform var(--d-fast) var(--ease);
+  pointer-events: none;
+}
+.bento-cell:is(:hover, :focus-within) .bento-cap { opacity: 1; transform: none; }
+@media (hover: none) { .bento-cap { display: none; } }
+.bento-no {
+  position: absolute;
+  top: var(--s-1);
+  left: var(--s-1);
+  padding: 0 var(--s-1);
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+  opacity: 0;
+  transition: opacity var(--d-fast) var(--ease);
+  pointer-events: none;
+}
+.bento-cell:is(:hover, :focus-within) .bento-no { opacity: 1; }
+.bento-cell:has(.fr--window) .bento-no { top: calc(1.5rem + var(--s-1)); }
+.bento-more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-family: var(--f-mono);
+  font-size: var(--t-xl);
+  pointer-events: none;
+}
+.gal-all {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+  padding: var(--s-1) var(--s-2);
+  border: var(--b-line);
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+.gal-all:hover, .gal-all:focus-visible { border-color: var(--c-accent); color: var(--c-text); }
+@media (max-width: 40rem) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 8rem; }
+  .bento-cell { grid-column: span 1; grid-row: span 1; }
+  .bento-cell:first-child { grid-column: span 2; grid-row: span 2; }
+  .bento-cell:last-of-type:nth-of-type(even) { grid-column: span 2; }
+}
+.pf-gallery--bento { display: grid; gap: var(--s-2); }
+
+/* Video embeds */
+.pf-embed { margin: var(--s-5) 0; }
+.pf-embed-frame { position: relative; aspect-ratio: 16 / 9; border: var(--b-line); background: var(--c-bg-deep); }
+.pf-embed-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Callouts */
+.pf-callout { display: flex; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: var(--b-line); border-left: 3px solid var(--tone, var(--c-accent)); background: color-mix(in srgb, var(--tone, var(--c-accent)) 7%, var(--c-card)); }
+.pf-callout[data-tone='tip'] { --tone: #3ecf8e; }
+.pf-callout[data-tone='warn'] { --tone: #f5c542; }
+.pf-callout[data-tone='quote'] { --tone: var(--c-muted); }
+.pf-callout-icon { flex: none; font-size: var(--t-lg); line-height: 1.3; }
+.pf-callout-body { flex: 1; min-width: 0; }
+.pf-callout-body > * + * { margin-top: var(--s-2); }
+
+/* Toggles */
+.pf-toggle { padding: var(--s-1) 0; }
+.pf-toggle > summary { display: flex; align-items: baseline; gap: var(--s-2); font-weight: 600; cursor: pointer; list-style: none; }
+.pf-toggle > summary::-webkit-details-marker { display: none; }
+.pf-toggle > summary::before { content: '▸'; display: inline-block; color: var(--c-accent); font-family: var(--f-mono); transition: transform var(--d-fast); }
+.pf-toggle[open] > summary::before { transform: rotate(90deg); }
+.pf-toggle-body { margin-top: var(--s-2); padding-left: var(--s-5); }
+.pf-toggle-body > * + * { margin-top: var(--s-2); }
+
+/* To-do lists */
+.pf-tasks { padding-left: 0 !important; list-style: none; }
+.pf-tasks li { display: flex; gap: var(--s-2); align-items: flex-start; }
+.pf-tasks li::marker { content: none; }
+.pf-tasks input { margin-top: 0.3em; accent-color: var(--c-accent); }
+.pf-tasks li[data-checked] > div { color: var(--c-muted); text-decoration: line-through; }
+
+/*
+ * Scroll gallery (app/utils/scrollGallery.ts): a swipe row, which on wide screens holds the screen while
+ * scrolling down moves the pictures sideways (.is-jacked, set by the script).
+ */
+.sj-pin { display: grid; gap: var(--s-3); }
+.sj-track { display: flex; gap: var(--s-3); height: 18rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+.sj-item { position: relative; flex: none; height: 100%; max-width: 85%; margin: 0; aspect-ratio: var(--r); scroll-snap-align: start; }
+.sj-item .fr { height: 100%; }
+.sj-bar { display: flex; align-items: center; gap: var(--s-3); min-width: 0; color: var(--c-muted); }
+.sj-line { position: relative; flex: 0 0 8rem; height: 4px; background: var(--c-line); }
+.sj-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: repeating-linear-gradient(90deg, var(--c-accent) 0 6px, transparent 6px 8px); }
+.sj-cap { min-width: 0; overflow: hidden; font-size: var(--t-sm); white-space: nowrap; text-overflow: ellipsis; }
+.sj:not(.is-jacked) .sj-line, .sj:not(.is-jacked) .sj-cap { display: none; }
+.sj.is-jacked { margin-block: var(--s-6); }
+.sj.is-jacked .sj-pin {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 5;
+  height: calc(100vh - var(--nav-h));
+  align-content: center;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.sj.is-jacked .sj-track { height: min(64vh, 34rem); align-items: center; overflow: visible; scroll-snap-type: none; will-change: transform; }
+.sj.is-jacked .sj-item { max-width: none; aspect-ratio: auto; opacity: 0.55; transition: opacity var(--d-slow) var(--ease); }
+.sj.is-jacked .sj-item.is-current { opacity: 1; }
+.sj.is-jacked .fr--contain .fr-body { padding: 16px; } /* MAT in scrollGallery.ts */
+
+.sj-bar .gal-all { flex: none; margin: 0 0 0 auto; }
+
+/* Image and text side by side (the "Image and text" block); picture first on phones */
+.pf-split { display: grid; gap: var(--s-4) var(--s-5); align-items: start; margin: var(--s-6) 0; }
+.pf-split-media { margin: 0; min-width: 0; }
+/* never taller than most of the screen: a tall picture gets narrower instead */
+.pf-split-media .fr { width: min(100%, calc(min(30rem, 70vh) * var(--r, 1))); margin-inline: auto; }
+.pf-split-media figcaption { text-align: left; }
+.pf-split-text { min-width: 0; }
+/* text: card puts the text side on a card */
+.pf-split[data-text='card'] .pf-split-text { padding: var(--s-4) var(--s-5); border: var(--b-line); background: var(--c-card); }
+.pf-split-text > :first-child { margin-top: 0; }
+.pf-split-text > :last-child { margin-bottom: 0; }
+@media (min-width: 40rem) {
+  .pf-split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .pf-split[data-side='right'] { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .pf-split[data-side='right'] .pf-split-media { order: 2; }
+  /* a tall picture takes a narrower column */
+  .pf-split[data-tall] { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+  .pf-split[data-tall][data-side='right'] { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+}

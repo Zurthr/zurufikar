@@ -5,7 +5,7 @@ export default defineNuxtConfig({
   // dev server only: let Cloudflare quick tunnels (*.trycloudflare.com) reach it
   vite: { server: { allowedHosts: ['.trycloudflare.com'] } },
 
-  css: ['~/assets/css/tokens.css', '~/assets/css/base.css'],
+  css: ['~/assets/css/tokens.css', '~/assets/css/base.css', '~/assets/css/page.css'],
 
   runtimeConfig: {
     public: {
