@@ -1,4 +1,5 @@
 import type { Experience, ExperienceRef, Post, PostRef, Project, ProjectRef } from '~~/shared/types'
+import { docIsEmpty } from '~~/shared/pageDoc'
 
 /*
  * Ties content together: a project can name the role it was built in, and a post can
@@ -7,7 +8,9 @@ import type { Experience, ExperienceRef, Post, PostRef, Project, ProjectRef } fr
  * so every id is read with `?? null`.
  */
 
-const expRef = (e: Experience): ExperienceRef => ({ id: e.id, role: e.role, organisation: e.organisation, start: e.start, end: e.end, tag: e.tag ?? null })
+/** A role gets its own page when it has more than the timeline shows: a body or photos */
+export const hasPage = (e: Experience) => !docIsEmpty(e.body_json) || (e.media?.length ?? 0) > 0
+const expRef = (e: Experience): ExperienceRef => ({ id: e.id, slug: e.slug, role: e.role, organisation: e.organisation, start: e.start, end: e.end, tag: e.tag ?? null, has_page: hasPage(e) })
 const projRef = (p: Project): ProjectRef => ({ id: p.id, slug: p.slug, title: p.title, summary: p.summary, cover: p.cover, stack: p.stack, year: p.year, featured: p.featured })
 const postRef = (p: Post): PostRef => ({ id: p.id, slug: p.slug, title: p.title, published_at: p.published_at })
 
@@ -40,6 +43,7 @@ export function linkContent(experiences: Experience[], projects: Project[], post
 
   const linkedExperiences = experiences.map((e) => ({
     ...e,
+    has_page: hasPage(e),
     projects: linkedProjects.filter((p) => p.experience_id === e.id).map(projRef),
     posts: linkedPosts.filter((x) => x.experience?.id === e.id).map(postRef),
   }))

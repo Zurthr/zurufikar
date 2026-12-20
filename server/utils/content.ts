@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Certification, Experience, Tag, Post, Profile, Project, Recommendation, Skill } from '~~/shared/types'
 import * as seed from '~~/shared/seed'
+import { fillExperienceSlugs, withMedia } from '~~/shared/media'
 
 let client: SupabaseClient | null | undefined
 
@@ -73,18 +74,23 @@ export async function getTags(): Promise<Tag[]> {
   return rows<Tag>('tags', 'name', true, seed.tags)
 }
 
-/** Experiences with their tag (name and colour) attached. */
+/*
+ * Experiences with their tag (name and colour) attached, a gallery and a slug. A database that
+ * hasn't run the pages migration has no media or slug columns: both are made up the same way
+ * the migration would, so /experience/<slug> links work either way.
+ */
 export async function getExperiences(): Promise<Experience[]> {
   const [list, tags] = usingSeed()
     ? [seed.experiences, seed.tags]
     : await Promise.all([rows<Experience>('experiences', 'start', false, seed.experiences), getTags()])
   const byId = new Map(tags.map((t) => [t.id, t]))
-  return list.map((e) => ({ ...e, tag: e.tag_id ? byId.get(e.tag_id) ?? null : null }))
+  return fillExperienceSlugs(list).map((e) => withMedia({ ...e, tag: e.tag_id ? byId.get(e.tag_id) ?? null : null }))
 }
 
+/** Projects with their gallery (and `images` filled from it for older components). */
 export async function getProjects(): Promise<Project[]> {
-  if (usingSeed()) return seed.projects
-  return rows<Project>('projects', 'sort', true, seed.projects)
+  const list = usingSeed() ? seed.projects : await rows<Project>('projects', 'sort', true, seed.projects)
+  return list.map(withMedia)
 }
 
 export async function getSkills(): Promise<Skill[]> {
