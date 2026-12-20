@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { Post } from '~~/shared/types'
-defineProps<{ post: Omit<Post, 'body'> }>()
+defineProps<{ post: Omit<Post, 'body'> & { minutes?: number } }>()
 </script>
 
 <template>
   <article v-reveal class="card">
-    <p class="label"><time :datetime="post.published_at ?? undefined">{{ fmtDate(post.published_at) }}</time></p>
+    <p class="label"><time :datetime="post.published_at ?? undefined">{{ fmtDate(post.published_at) }}</time><template v-if="post.minutes"> · {{ post.minutes }} min read</template></p>
     <h3><NuxtLink :to="`/blog/${post.slug}`" class="card-link">{{ post.title }}</NuxtLink></h3>
     <p class="card-excerpt">{{ post.excerpt }}</p>
     <ul v-if="post.tags.length || post.project || post.experience" class="card-tags" aria-label="Tags">
