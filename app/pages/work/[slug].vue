@@ -16,13 +16,20 @@ const roleLink = computed(() => {
   const e = p.value.experience
   return e ? (e.has_page ? `/experience/${e.slug}` : `/experience#exp-${e.id}`) : ''
 })
+/* .ZURU / Work / <where it was built> / <project>: the role links to its page, or its place on the timeline */
+const crumbs = computed(() => [
+  { label: '.ZURU', to: '/' },
+  { label: 'Work', to: '/#work' },
+  ...(p.value.experience ? [{ label: p.value.experience.organisation, to: roleLink.value }] : []),
+  { label: p.value.title },
+])
 usePageMeta({ title: p.value.title, description: p.value.summary, image: p.value.cover, type: 'article' })
 </script>
 
 <template>
   <div>
     <ReadingProgress v-if="data!.minutes >= 3" />
-    <ArticleLayout :kicker="figNo" :title="p.title" :lead="p.summary" :back="{ to: '/#work', label: 'All work' }">
+    <ArticleLayout :kicker="figNo" :title="p.title" :lead="p.summary" :crumbs="crumbs" split>
       <template #meta>
         <ul class="stack">
           <li v-for="s in p.stack" :key="s"><UiTag>{{ s }}</UiTag></li>

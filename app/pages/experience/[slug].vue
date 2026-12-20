@@ -21,7 +21,7 @@ usePageMeta({
 <template>
   <div>
     <ReadingProgress v-if="data!.minutes >= 3" />
-    <ArticleLayout :kicker="`Experience · ${e.organisation}`" :title="e.role" :back="{ to: `/experience#exp-${e.id}`, label: 'Timeline' }">
+    <ArticleLayout :kicker="`Experience · ${e.organisation}`" :title="e.role" :crumbs="[{ label: '.ZURU', to: '/' }, { label: 'Experience', to: '/experience' }, { label: e.organisation, to: `/experience#exp-${e.id}` }, { label: e.role }]">
       <template #meta>
         <p class="label meta">
           <span>{{ fmtMonth(e.start) }} → {{ fmtMonth(e.end) }}</span>

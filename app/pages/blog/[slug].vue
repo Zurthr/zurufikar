@@ -27,7 +27,7 @@ const roleLink = computed(() => {
 <template>
   <div>
     <ReadingProgress />
-    <ArticleLayout kicker="Writing" :title="p.title" :lead="p.excerpt" :back="{ to: '/blog', label: 'All posts' }">
+    <ArticleLayout kicker="Writing" :title="p.title" :lead="p.excerpt" :crumbs="[{ label: '.ZURU', to: '/' }, { label: 'Writing', to: '/blog' }, { label: p.title }]">
       <template #meta>
         <p class="label meta">
           <time :datetime="p.published_at ?? undefined">{{ fmtDate(p.published_at) }}</time>
