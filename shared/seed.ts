@@ -4,7 +4,8 @@
  * turns it into supabase/seed.sql. Lines marked CONFIRM need a check before going live.
  * Phone number deliberately left out.
  */
-import type { Certification, Experience, Post, Profile, Project, Recommendation, Skill, Tag } from './types'
+import type { Certification, Experience, MediaItem, PageDoc, Post, Profile, Project, Recommendation, Skill, Tag } from './types'
+import { experienceSlugBase } from './media.ts' // .ts: scripts/seed-sql.mjs runs this file in plain Node
 
 export const profile: Profile = {
   theme: '1.0',
@@ -34,7 +35,9 @@ export const tags: Tag[] = [
 ]
 const TAG = { trainee: 1, contract: 2, intern: 3, partTime: 4, org: 5 } as const
 
-const exp = (x: Omit<Experience, 'id' | 'sort' | 'featured' | 'cover' | 'tag_id' | 'tag'> & Partial<Pick<Experience, 'featured' | 'cover' | 'tag_id'>>): Experience => ({ id: ++e, sort: e, featured: false, cover: null, tag_id: null, ...x })
+// slug: organisation-role, as the pages migration makes them (no two seed roles share one)
+const exp = (x: Omit<Experience, 'id' | 'slug' | 'sort' | 'featured' | 'cover' | 'tag_id' | 'tag' | 'media'> & Partial<Pick<Experience, 'slug' | 'featured' | 'cover' | 'tag_id' | 'media'>>): Experience =>
+  ({ id: ++e, slug: experienceSlugBase(x), sort: e, featured: false, cover: null, tag_id: null, media: [], body_json: null, ...x })
 
 export const experiences: Experience[] = [
   // Roles and dates follow LinkedIn; bullets keep the CV's numbers
@@ -58,9 +61,111 @@ export const experiences: Experience[] = [
 const expAt = (org: string) => experiences.filter((x) => x.organisation === org).sort((a, b) => b.start.localeCompare(a.start))[0]?.id ?? null
 
 let p = 0
-const proj = (x: Omit<Project, 'id' | 'sort' | 'images' | 'kind' | 'experience_id' | 'experience' | 'posts'> & { images?: string[]; kind?: Project['kind']; experience_id?: number | null }): Project => ({ id: ++p, sort: p, images: [], kind: 'project', experience_id: null, ...x })
+// images is left empty: the server fills it from media
+const proj = (x: Omit<Project, 'id' | 'sort' | 'images' | 'media' | 'kind' | 'experience_id' | 'experience' | 'posts'> & { media?: Project['media']; kind?: Project['kind']; experience_id?: number | null }): Project =>
+  ({ id: ++p, sort: p, images: [], media: [], body_json: null, kind: 'project', experience_id: null, ...x })
+
+/* Block-editor bodies for seed pages: the same JSON the admin's editor saves in body_json */
+type N = { type: string; attrs?: Record<string, unknown>; content?: N[]; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[] }
+const txt = (text: string, ...marks: string[]): N => ({ type: 'text', text, ...(marks.length ? { marks: marks.map((type) => ({ type })) } : {}) })
+const link = (text: string, href: string): N => ({ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] })
+const para = (...c: (N | string)[]): N => ({ type: 'paragraph', content: c.map((x) => (typeof x === 'string' ? txt(x) : x)) })
+const head = (level: 2 | 3, text: string): N => ({ type: 'heading', attrs: { level }, content: [txt(text)] })
+const list = (type: 'bulletList' | 'orderedList', ...lis: (N | string)[][]): N => ({ type, content: lis.map((c) => ({ type: 'listItem', content: [para(...c)] })) })
+const todo = (...lis: [boolean, string][]): N => ({ type: 'taskList', content: lis.map(([checked, t]) => ({ type: 'taskItem', attrs: { checked }, content: [para(t)] })) })
+const callout = (tone: 'note' | 'tip' | 'warn' | 'quote', icon: string, ...c: N[]): N => ({ type: 'callout', attrs: { tone, icon }, content: c })
+const toggle = (summary: string, ...c: N[]): N => ({ type: 'toggle', attrs: { summary }, content: c })
+const code = (language: string, text: string): N => ({ type: 'codeBlock', attrs: { language }, content: [txt(text)] })
+const figure = (m: MediaItem): N => ({ type: 'image', attrs: { src: m.src, alt: m.alt, caption: m.caption, w: m.w, h: m.h, frame: m.frame ?? null } })
+/** A picture beside some blocks (the "Image and text" block); side is where the picture goes */
+const split = (m: MediaItem, side: 'left' | 'right', ...c: N[]): N => ({ type: 'split', attrs: { src: m.src, alt: m.alt, caption: m.caption, w: m.w, h: m.h, frame: m.frame ?? null, side }, content: c })
+const doc = (...content: N[]) => ({ type: 'doc', content }) as unknown as PageDoc
+
+/* Harbor's pictures: cut from one screenshot of its Pipeline page */
+const H = '/Assets/Images/Harbor/'
+const pic = (file: string, w: number, h: number, alt: string, caption: string, frame: MediaItem['frame'] = null): MediaItem =>
+  ({ src: H + file, thumb: H + file.replace('.webp', '.thumb.webp'), alt, caption, w, h, kind: 'image', frame })
+const harbor = {
+  pipeline: pic('harbor-pipeline.webp', 2000, 668, "Harbor's Pipeline page: the sidebar, the four stages from sources to the dashboard, the latest run's steps, and the Lighthouse assistant on the right.", 'The Pipeline page after a manual run.', 'window'),
+  stages: pic('harbor-stages.webp', 1185, 125, 'Four stage cards: Sources (snapshot), Harbor pipeline (active), netpool core, mart and semantic (planned), Dashboard and assistant (active).', 'Where Harbor sits: between the raw sources and everything that reads the data.', 'mat'),
+  run: pic('harbor-run.webp', 1165, 283, 'The latest run: Extract 0.33 s, Harmonise 1.26 s, Validate 0.08 s, Model 0.93 s, each with a green tick and a one-line result.', 'One run, step by step: 193,841 rows in, 2.72 s end to end.', 'window'),
+  lighthouse: pic('harbor-lighthouse.webp', 392, 668, 'The Lighthouse assistant panel: suggested questions about 5G sites, top kabupaten and table quality, and a box to ask about the data pool.', 'The Lighthouse: ask the pool a question in plain language.', 'mat'),
+  nav: pic('harbor-nav.webp', 240, 515, "Harbor's sidebar: Overview, Pipeline, Data quality and Catalog under Pool; Footprint and pooling, Network performance, Users and 5G adoption and Experience under Insights; Reports under Work.", 'Pool, Insights, Work: the whole app in one sidebar.', 'mat'),
+}
 
 export const projects: Project[] = [
+  proj({
+    slug: 'harbor',
+    kind: 'experience',
+    kind_label: 'Data platform',
+    experience_id: expAt('Huawei'),
+    title: 'Harbor',
+    summary: 'Seven telecom databases joined into one clean data pool, with an assistant that answers from the pool and never makes up a number.',
+    problem: 'Site data for three operators sat in seven databases, each with its own operator codes, province versions and kabupaten spellings. The same site counted differently in every report, so nobody trusted the totals.',
+    role: 'Designed and built it end to end: extraction, harmonisation rules, quality checks, the footprint marts, the dashboards and the Lighthouse assistant.', // CONFIRM: who else worked on it
+    result: 'One published pool that the dashboards and the assistant both read. A full run takes 2.7 s on 193,841 rows, and kabupaten that agree across all three operators went from 88 to 446.',
+    stack: ['Python', 'SQL', 'LLM tool calling', 'Dashboards'], // CONFIRM: the real tools
+    cover: harbor.pipeline.src,
+    cover_pos: 20,
+    media: [harbor.pipeline, harbor.stages, harbor.run, harbor.lighthouse, harbor.nav],
+    links: [],
+    year: 2026,
+    featured: true,
+    rarity: 'legendary',
+    body_json: doc(
+      callout('note', 'ℹ', para('Built at ', link('Huawei', '/experience/huawei-ai-ops-engineer'), ' as an internal tool. The screens show a snapshot export, so no live system is reachable from here.')),
+      head(2, 'Why one pool'),
+      para('Each team pulled its own extract and cleaned it its own way. Ask "how many 5G sites does each operator have in Jawa Barat?" and you got three answers, all defensible, none matching.'),
+      para('Harbor cleans the data ', txt('once', 'bold'), ', in one place, and everything else (dashboards, reports, the assistant) reads the result. When a number looks wrong, there is one place to fix it.'),
+      figure(harbor.stages),
+      head(2, 'How a run works'),
+      list('orderedList',
+        [txt('Extract', 'bold'), ' reads Site_Location from the Engpar export: 193,841 rows.'],
+        [txt('Harmonise', 'bold'), ' settles operator codes, the province version, kabupaten names and coordinates.'],
+        [txt('Validate', 'bold'), ' runs the data-quality checks. Warnings are published with the data; failures stop the run.'],
+        [txt('Model', 'bold'), ' builds the footprint marts and the distances between co-located sites.'],
+        [txt('Publish', 'bold'), ' writes the clean set the dashboards and the assistant read.'],
+      ),
+      figure(harbor.run),
+      head(3, 'Harmonising names'),
+      para('Most of the work was here. Each operator spells kabupaten its own way ("KAB. BANDUNG BARAT", "Bandung Brt", "Kab Bandung Barat"), so a join on names matched only 88 of them across all three. An alias table maps every spelling to one ID:'),
+      code('sql', "-- one ID per kabupaten, whatever each operator calls it\nupdate site_location s\nset    kabupaten_id = a.kabupaten_id\nfrom   kabupaten_alias a\nwhere  upper(trim(s.kabupaten_raw)) = a.alias;"),
+      para('After that, 446 kabupaten agree across the three operators, with 50,454 names rewritten along the way. Every rewrite is logged, so a wrong mapping can be traced and undone.'),
+      head(2, 'The Lighthouse'),
+      callout('quote', '❝', para('Every number comes from Harbor\'s tools, not the model.')),
+      split(harbor.lighthouse, 'left',
+        head(3, 'Ask, don\'t dig'),
+        para('The assistant never answers from memory. It picks one of Harbor\'s tools (a count, a ranking, a quality check), runs it on the published pool and shows its working.'),
+        list('bulletList',
+          ['Plain-language questions, in Bahasa or English'],
+          ['Every answer shows the tool call behind it'],
+          ['Report templates behind ', txt('/', 'code')],
+        ),
+        para('So an answer can be checked the same way a dashboard can.'),
+      ),
+      toggle('What happens when you ask "Top 10 kabupaten by TSEL sites"',
+        list('orderedList',
+          ['The model reads the question and picks Harbor\'s ranking tool: sites as the measure, kabupaten as the group, TSEL as the filter.'],
+          ['The tool runs one query on the published pool. The model never sees the raw tables.'],
+          ['The answer comes back as a table, with the tool call underneath so anyone can rerun it.'],
+        ),
+      ),
+      callout('tip', '/', para('Type ', txt('/', 'code'), ' in the assistant for report templates, like ', txt('/footprint Java', 'code'), '.')),
+      head(2, 'What\'s next'),
+      todo(
+        [true, 'Snapshot pipeline with quality checks'],
+        [true, 'Dashboards and the assistant on the published set'],
+        [false, 'Connect the live database server'],
+        [false, 'netpool: core, mart and semantic layers'],
+        [false, 'Scheduled runs'],
+      ),
+      head(2, 'What I learned'),
+      list('bulletList',
+        ['The hard part of a data pool is agreeing on names, not building models.'],
+        ['Making the assistant call tools instead of answering itself is what made people trust it.'],
+      ),
+    ),
+  }),
   proj({
     slug: 'aksara',
     title: 'AKSARA',
@@ -136,6 +241,7 @@ The pixel font, the Minecraft line, and the idea of a journey from creations to 
     published_at: '2026-12-12',
     project_id: null,
     experience_id: null,
+    body_json: null,
   },
 ]
 
